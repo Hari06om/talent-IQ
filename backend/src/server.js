@@ -1,18 +1,21 @@
 import  express from "express";
 import { ENV } from "./lib/env.js   ";
 import path from "path"
+import { connectDB } from "./lib/db.js";
 
 const app = express() 
 
 
 const __dirname  = path.resolve()
 
-app.get("/health",(req,res) =>{
+app.get("/",(req,res) =>{
     res.status(200).json({mess:"success from api"})
 })
 app.get("/books",(req,res) =>{
     res.status(200).json({mess:"this is the book endpoint"})
 })
+
+
 
 
 //make our app ready for development 
@@ -26,13 +29,21 @@ if(ENV.NODE_ENV === "production"){
 
 }
 
-app.listen(ENV.PORT, () =>console.log("server is running on port : ",ENV.PORT))
 
 
 
+const startServer = async () =>{
+    try{
+        await connectDB();
+        app.listen(ENV.PORT, () => console.log(`🚀 Server running on http://localhost:${ENV.PORT}`));
+    }
+    catch(error){
+        console.error('Error starting server:', error);
+    }
+}
 
 
-
+startServer();
 
 
 
