@@ -20,7 +20,6 @@ function App() {
      <SignedIn>
       <SignOutButton />
      </SignedIn>
-
      <UserButton/>
      </>
   )
