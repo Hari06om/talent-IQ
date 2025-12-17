@@ -46,10 +46,6 @@ if(ENV.NODE_ENV === "production"){
     })
 
 }
-
-
-
-
 const startServer = async () =>{
     try{
         await connectDB();
@@ -59,8 +55,6 @@ const startServer = async () =>{
         console.error('Error starting server:', error);
     }
 }
-
-
 startServer();
 
 
