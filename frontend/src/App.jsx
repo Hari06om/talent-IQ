@@ -2,9 +2,9 @@ import { useState } from 'react'
 import './App.css'
 import { SignedIn, SignedOut, SignInButton, SignOutButton, UserButton, useUser } from '@clerk/clerk-react'
 import {  Navigate, Route, Routes } from 'react-router'
-import HomePage from './pages/HomePage'
-import ProblemPage from './pages/problemPage'
 import { Toaster } from 'react-hot-toast'
+import HomePage from './pages/HomePage'
+import ProblemPage from './pages/ProblemPage'
 import DashBoardPage from './pages/DashBoardPage'
 
 function App() {
