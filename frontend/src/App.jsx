@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import './App.css'
-import { SignedIn, SignedOut, SignInButton, SignOutButton, UserButton, useUser } from '@clerk/clerk-react'
+import {  useUser } from '@clerk/clerk-react'
 import {  Navigate, Route, Routes } from 'react-router'
 import { Toaster } from 'react-hot-toast'
 import HomePage from './pages/HomePage'
@@ -20,7 +20,7 @@ function App() {
     <Routes>
      <Route path="/" element={!isSignedIn ? <HomePage /> : <Navigate to={"/dashboard"} />} />   
      <Route path="/dashboard" element={!isSignedIn ? <DashBoardPage /> : <Navigate to={"/"} />} />   
-      <Route path="/problem" element={isSignedIn ? <ProblemPage /> : <Navigate to={"/"} />} />     
+      <Route path="/problems" element={isSignedIn ? <ProblemPage /> : <Navigate to={"/"} />} />     
      </Routes>
      <Toaster />
     </>
