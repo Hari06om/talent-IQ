@@ -1,65 +1,64 @@
-import  express from "express";
-import path from "path"
-import cors from "cors"
-import {serve} from "inngest/express"
-import { ENV } from "./lib/env.js   ";
+import express from "express";
+import path from "path";
+import cors from "cors";
+
+/* ✅ ENV + DB */
+import { ENV } from "./lib/env.js";
 import { connectDB } from "./lib/db.js";
-import { inngest } from "./lib/inngest.js";
-import { functions } from "./lib/inngest.js";
 
+/* ✅ Routes */
+import testRoute from "./routes/testRoute.js";
+import authRoute from "./routes/authRoute.js";
+import submissionRoute from "./routes/submissionRoute.js";
+import dashboardRoute from "./routes/dashboardRoute.js";
 
-const app = express() 
+/* ✅ App Setup */
+const app = express();
+const __dirname = path.resolve();
 
-
-const __dirname  = path.resolve()
-
-
-//middleware
+/* ✅ Middleware */
 app.use(express.json());
 
-//credentials:true ,meaning?? => server will accept cookies from the client
-app.use(cors({
+app.use(
+  cors({
     origin: ENV.CLIENT_URL,
-    credentials:true,
-}))
+    credentials: true,
+  })
+);
 
-app.use("/api/inngest",serve({client: inngest , functions }));
+/* ✅ API Routes */
+app.use("/api", testRoute);
+app.use("/api", authRoute);
+app.use("/api", submissionRoute);
+app.use("/api", dashboardRoute);
 
+/* ✅ Base Route */
+app.get("/", (req, res) => {
+  res.json({
+    message: "✅ Backend Running Successfully",
+  });
+});
 
-app.get("/",(req,res) =>{
-    res.status(200).json({mess:"success from api"})
-})
-app.get("/books",(req,res) =>{
-    res.status(200).json({mess:"this is the book endpoint"})
-})
+/* ✅ Production Frontend Support */
+if (ENV.NODE_ENV === "production") {
+  app.use(express.static(path.join(__dirname, "../frontend/dist")));
 
-
-
-
-//make our app ready for development 
-
-if(ENV.NODE_ENV === "production"){
-    app.use(express.static(path.join(__dirname,"../frontend/dist")));
-
-    app.get("/{*any}",(req,res)=>{
-        res.sendFile(path.join(__dirname, "../frontend","dist","index.html"));
-    })
-
+  app.get("*", (req, res) => {
+    res.sendFile(path.join(__dirname, "../frontend/dist/index.html"));
+  });
 }
-const startServer = async () =>{
-    try{
-        await connectDB();
-        app.listen(ENV.PORT, () => console.log(`🚀 Server running on http://localhost:${ENV.PORT}`));
-    }
-    catch(error){
-        console.error('Error starting server:', error);
-    }
-}
+
+/* ✅ Start Server */
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    app.listen(ENV.PORT, () => {
+      console.log(`🚀 Server running on http://localhost:${ENV.PORT}`);
+    });
+  } catch (error) {
+    console.log("❌ Server Start Error:", error.message);
+  }
+};
+
 startServer();
-
-
-
-
-
-
- 
