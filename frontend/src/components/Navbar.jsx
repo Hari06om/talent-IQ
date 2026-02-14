@@ -1,11 +1,10 @@
 import { Link, useLocation } from "react-router";
-import { BookOpenIcon, LayoutDashboardIcon, SparklesIcon } from "lucide-react";
-import { UserButton } from "@clerk/clerk-react";
+import { BookOpenIcon, LayoutDashboardIcon, SparklesIcon, LogOutIcon, UserIcon } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 
 function Navbar() {
   const location = useLocation();
-
-  console.log(location);
+  const { user, logout } = useAuth();
 
   const isActive = (path) => location.pathname === path;
 
@@ -48,7 +47,7 @@ function Navbar() {
             </div>
           </Link>
 
-          {/* DASHBORD PAGE LINK */}
+          {/* DASHBOARD PAGE LINK */}
           <Link
             to={"/dashboard"}
             className={`px-4 py-2.5 rounded-lg transition-all duration-200 
@@ -62,12 +61,42 @@ function Navbar() {
           >
             <div className="flex items-center gap-x-2.5">
               <LayoutDashboardIcon className="size-4" />
-              <span className="font-medium hidden sm:inline">Dashbord</span>
+              <span className="font-medium hidden sm:inline">Dashboard</span>
             </div>
           </Link>
 
-          <div className="ml-4 mt-2">
-            <UserButton />
+          {/* USER DROPDOWN */}
+          <div className="dropdown dropdown-end ml-4">
+            <div tabIndex={0} role="button" className="btn btn-ghost btn-circle avatar">
+              <div className="w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                {user?.profileImage ? (
+                  <img src={user.profileImage} alt={user.name} />
+                ) : (
+                  <UserIcon className="size-5 text-primary" />
+                )}
+              </div>
+            </div>
+            <ul
+              tabIndex={0}
+              className="menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow-lg bg-base-100 rounded-box w-52 border border-primary/20"
+            >
+              <li className="menu-title">
+                <span className="text-xs">{user?.name}</span>
+                <span className="text-xs text-base-content/60">{user?.email}</span>
+              </li>
+              <li>
+                <Link to="/dashboard">
+                  <LayoutDashboardIcon className="size-4" />
+                  Dashboard
+                </Link>
+              </li>
+              <li>
+                <button onClick={logout} className="text-error">
+                  <LogOutIcon className="size-4" />
+                  Logout
+                </button>
+              </li>
+            </ul>
           </div>
         </div>
       </div>
