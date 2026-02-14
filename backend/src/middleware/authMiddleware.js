@@ -1,10 +1,9 @@
 import jwt from "jsonwebtoken";
-import { ENV } from "./env.js";
+import { ENV } from "../lib/env.js";
 import User from "../models/User.js";
 
 export const protectRoute = async (req, res, next) => {
   try {
-    /* ✅ Get token from Authorization header: "Bearer <token>" */
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -12,15 +11,11 @@ export const protectRoute = async (req, res, next) => {
     }
 
     const token = authHeader.split(" ")[1];
-
-    /* ✅ Verify JWT */
     const decoded = jwt.verify(token, ENV.JWT_SECRET);
-
-    /* ✅ Attach user to request (exclude password) */
     const user = await User.findById(decoded.id).select("-password");
 
     if (!user) {
-      return res.status(401).json({ message: "❌ User not found — Unauthorized" });
+      return res.status(401).json({ message: "❌ User not found" });
     }
 
     req.user = user;

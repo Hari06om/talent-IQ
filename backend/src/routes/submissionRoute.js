@@ -1,6 +1,6 @@
 import express from "express";
 import { saveSubmission, getMySubmissions } from "../controllers/submissionController.js";
-import { protectRoute } from "../lib/authMiddleware.js";
+import { protectRoute } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 

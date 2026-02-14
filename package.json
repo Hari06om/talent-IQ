@@ -3,8 +3,10 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "build": "npm install --prefix backend && npm  install --prefix frontend  && npm run build --prefix frontend ",
-    "start": "npm run start --prefix backend"
+     "devlop": "npm install --prefix backend && npm  install --prefix frontend  && npm run build --prefix frontend ",
+    "build": "npm install --prefix backend bcryptjs jsonwebtoken dotenv && npm install --prefix frontend && npm run build --prefix frontend",
+    "start": "npm run start --prefix backend",
+    "jsonwebtoken": "npm install jsonwebtoken"
   },
   "keywords": [],
   "author": "",
