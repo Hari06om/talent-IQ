@@ -6,6 +6,7 @@ import ProblemPage from "./pages/ProblemPage";
 import ProblemsPage from "./pages/ProblemsPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import ProfileCard from "./components/ProfileCard.jsx";
 import { useAuth } from "./context/AuthContext";
 
 function App() {
@@ -29,6 +30,7 @@ function App() {
         <Route path="/dashboard" element={isAuthenticated ? <DashboardPage /> : <Navigate to={"/login"} />} />
         <Route path="/problems" element={isAuthenticated ? <ProblemsPage /> : <Navigate to={"/login"} />} />
         <Route path="/problem/:id" element={isAuthenticated ? <ProblemPage /> : <Navigate to={"/login"} />} />
+        <Route path="/profile" element={isAuthenticated ? <ProfileCard /> : <Navigate to={"/login"} />} />
       </Routes>
 
       <Toaster toastOptions={{ duration: 3000 }} />
