@@ -486,8 +486,8 @@
 //       },
 //     ],
 //     constraints: [
-//       "The number of nodes in the list is in the range [0, 5000]",
-//       "-5000 ≤ Node.val ≤ 5000",
+//       "The number of nodes in the list is in the range [0, 3000]",
+//       "-3000 ≤ Node.val ≤ 3000",
 //     ],
 //     starterCode: {
 //       javascript: `class ListNode {
@@ -1248,7 +1248,7 @@
 //       },
 //       {
 //         input: "nums1 = [1,2], nums2 = [3,4]",
-//         output: "2.50000",
+//         output: "2.30000",
 //         explanation: "merged array = [1,2,3,4] and median is (2 + 3) / 2 = 2.5.",
 //       },
 //     ],
@@ -1482,7 +1482,7 @@
 //     constraints: [
 //       "1 ≤ beginWord.length ≤ 10",
 //       "endWord.length == beginWord.length",
-//       "1 ≤ wordList.length ≤ 5000",
+//       "1 ≤ wordList.length ≤ 3000",
 //       "wordList[i].length == beginWord.length",
 //       "beginWord, endWord, and wordList[i] consist of lowercase English letters",
 //       "beginWord != endWord",
@@ -1859,8 +1859,8 @@ int main() {
       },
     ],
     constraints: [
-      "The number of nodes in the list is in the range [0, 5000]",
-      "-5000 ≤ Node.val ≤ 5000",
+      "The number of nodes in the list is in the range [0, 3000]",
+      "-3000 ≤ Node.val ≤ 3000",
     ],
     starterCode: {
       javascript: `class ListNode {
