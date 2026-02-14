@@ -66,7 +66,7 @@ function Navbar() {
           </Link>
 
           {/* USER DROPDOWN */}
-          <div className="dropdown dropdown-end ml-4">
+          {/* <div className="dropdown dropdown-end ml-4">
             <div tabIndex={0} role="button" className="btn btn-ghost btn-circle avatar">
               <div className="w-10 rounded-full bg-primary/10 flex items-center justify-center">
                 {user?.profileImage ? (
@@ -97,7 +97,98 @@ function Navbar() {
                 </button>
               </li>
             </ul>
-          </div>
+          </div> */}
+                 <div className="dropdown dropdown-end ml-4">
+  <div 
+    tabIndex={0} 
+    role="button" 
+    className="btn btn-ghost btn-circle avatar hover:bg-primary/5 transition-colors"
+  >
+    <div className="w-10 rounded-full bg-primary/10 flex items-center justify-center ring-2 ring-primary/20 hover:ring-primary/40 transition-all">
+      {user?.profileImage ? (
+        <img 
+          src={user.profileImage} 
+          alt={user.name}
+          className="w-full h-full object-cover rounded-full" 
+        />
+      ) : (
+        <UserIcon className="size-5 text-primary" />
+      )}
+    </div>
+  </div>
+  
+  <ul
+    tabIndex={0}
+    className="menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow-xl bg-base-100 rounded-2xl w-64 border border-primary/20 backdrop-blur-sm"
+  >
+    {/* User Info Header */}
+    <li className="menu-title px-4 pt-3 pb-2 border-b border-base-200/50 mb-2">
+      <div className="flex items-center gap-3">
+        <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center ring-2 ring-primary/20">
+          {user?.profileImage ? (
+            <img 
+              src={user.profileImage} 
+              alt={user.name}
+              className="w-full h-full object-cover rounded-full" 
+            />
+          ) : (
+            <UserIcon className="size-6 text-primary" />
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-base-content truncate">
+            {user?.name}
+          </p>
+          <p className="text-xs text-base-content/60 truncate">
+            {user?.email}
+          </p>
+        </div>
+      </div>
+      {user?.badge && (
+        <div className="mt-2">
+          <span className="badge badge-primary badge-sm">
+            {user.badge}
+          </span>
+        </div>
+      )}
+    </li>
+
+    {/* Menu Items */}
+    <li>
+      <Link 
+        to="/dashboard"
+        className="rounded-lg hover:bg-primary/10 active:bg-primary/20"
+      >
+        <LayoutDashboardIcon className="size-4" />
+        Dashboard
+      </Link>
+    </li>
+    
+    <li>
+      <Link 
+        to="/profile"
+        className="rounded-lg hover:bg-primary/10 active:bg-primary/20"
+      >
+        <UserIcon className="size-4" />
+        Profile Settings
+      </Link>
+    </li>
+
+    {/* Divider */}
+    <div className="divider my-1"></div>
+
+    {/* Logout */}
+    <li>
+      <button 
+        onClick={logout} 
+        className="text-error hover:bg-error/10 active:bg-error/20 rounded-lg"
+      >
+        <LogOutIcon className="size-4" />
+        Logout
+      </button>
+    </li>
+  </ul>
+</div>
         </div>
       </div>
     </nav>

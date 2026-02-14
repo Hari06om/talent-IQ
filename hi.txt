@@ -3,3 +3,11 @@ OutputPanel  usmain dikat hye ki dono output same text case main dikh rha hye
 ur problem.js main dikat hye ki cpp ka koi panal nhi hye 
 
 
+## how to run the project
+
+npm run build
+npm install concurrently --save-dev
+npm install nodemon --save-dev
+
+
+
