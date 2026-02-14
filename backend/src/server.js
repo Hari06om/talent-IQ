@@ -19,10 +19,13 @@ const __dirname = path.resolve();
 /* ✅ Middleware */
 app.use(express.json());
 
+/* ✅ CORS Configuration - IMPORTANT! */
 app.use(
   cors({
-    origin: ENV.CLIENT_URL,
+    origin: ENV.CLIENT_URL || "http://localhost:5173", // Frontend URL
     credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 
@@ -55,6 +58,7 @@ const startServer = async () => {
 
     app.listen(ENV.PORT, () => {
       console.log(`🚀 Server running on http://localhost:${ENV.PORT}`);
+      console.log(`✅ CORS enabled for: ${ENV.CLIENT_URL || "http://localhost:5173"}`);
     });
   } catch (error) {
     console.log("❌ Server Start Error:", error.message);

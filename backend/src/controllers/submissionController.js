@@ -1,10 +1,9 @@
 import Submission from "../models/Submission.js";
-// import { PROBLEMS } from "../data/problemsData.js";
+import { PROBLEMS } from "../data/problemsData.js";
 
 /* ✅ Save a new submission */
 export const saveSubmission = async (req, res) => {
   try {
-    /* req.user._id comes from protectRoute middleware */
     const userId = req.user._id;
     const { problemId, language, status } = req.body;
 
@@ -12,7 +11,6 @@ export const saveSubmission = async (req, res) => {
       return res.status(400).json({ message: "❌ problemId and language are required" });
     }
 
-    /* Look up problem metadata */
     const problem = PROBLEMS[problemId];
     if (!problem) {
       return res.status(404).json({ message: "❌ Problem not found" });
