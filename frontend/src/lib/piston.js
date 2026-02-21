@@ -1,86 +1,99 @@
-// Piston API is a service for code execution
+// pistonService.js
 
 const PISTON_API = "https://emkc.org/api/v2/piston";
 
+// Supported languages and versions (verified working)
 const LANGUAGE_VERSIONS = {
-  javascript: { language: "javascript", version: "18.15.0" },
-  python: { language: "python", version: "3.10.0" },
-  java: { language: "java", version: "15.0.2" },
-    cpp: { language: "cpp", version: "10.2.0" },
+  javascript: {
+    language: "javascript",
+    version: "18.15.0",
+  },
+  python: {
+    language: "python",
+    version: "3.10.0",
+  },
+  java: {
+    language: "java",
+    version: "15.0.2",
+  },
+  cpp: {
+    language: "c++",
+    version: "10.2.0",
+  },
 };
 
-/**
- * @param {string} language - programming language
- * @param {string} code - source code to executed
- * @returns {Promise<{success:boolean, output?:string, error?: string}>}
- */
+// Main execute function
 export async function executeCode(language, code) {
   try {
-    const languageConfig = LANGUAGE_VERSIONS[language];
+    const config = LANGUAGE_VERSIONS[language];
 
-    if (!languageConfig) {
+    if (!config) {
       return {
         success: false,
         error: `Unsupported language: ${language}`,
       };
     }
 
+    const fileName = getFileName(language);
+
+    const body = {
+      language: config.language,
+      version: config.version,
+      files: [
+        {
+          name: fileName,
+          content: code,
+        },
+      ],
+    };
+
     const response = await fetch(`${PISTON_API}/execute`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        language: languageConfig.language,
-        version: languageConfig.version,
-        files: [
-          {
-            name: `main.${getFileExtension(language)}`,
-            content: code,
-          },
-        ],
-      }),
+      body: JSON.stringify(body),
     });
 
+    // Handle HTTP error
     if (!response.ok) {
       return {
         success: false,
-        error: `HTTP error! status: ${response.status}`,
+        error: `HTTP error: ${response.status}`,
       };
     }
 
     const data = await response.json();
 
-    const output = data.run.output || "";
-    const stderr = data.run.stderr || "";
-
-    if (stderr) {
+    // Handle runtime error
+    if (data.run.stderr) {
       return {
         success: false,
-        output: output,
-        error: stderr,
+        error: data.run.stderr,
+        output: data.run.stdout || "",
       };
     }
 
     return {
       success: true,
-      output: output || "No output",
+      output: data.run.stdout || "No output",
     };
   } catch (error) {
     return {
       success: false,
-      error: `Failed to execute code: ${error.message}`,
+      error: error.message,
     };
   }
 }
 
-function getFileExtension(language) {
-  const extensions = {
-    javascript: "js",
-    python: "py",
-    java: "java",
-    cpp : "cpp",
+// File naming (important for Java)
+function getFileName(language) {
+  const names = {
+    javascript: "main.js",
+    python: "main.py",
+    java: "Main.java",
+    cpp: "main.cpp",
   };
 
-  return extensions[language] || "txt";
+  return names[language] || "main.txt";
 }

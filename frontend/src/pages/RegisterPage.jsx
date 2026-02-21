@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ArrowRightIcon, SparklesIcon, LockIcon, MailIcon, UserIcon } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import toast from "react-hot-toast";
 
 function RegisterPage() {
   const navigate = useNavigate();
-  const { register } = useAuth();
   
   const [formData, setFormData] = useState({
     name: "",
@@ -14,17 +13,15 @@ function RegisterPage() {
     confirmPassword: "",
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (formData.password !== formData.confirmPassword) {
       toast.error("Passwords do not match");
       return;
@@ -37,13 +34,33 @@ function RegisterPage() {
 
     setIsLoading(true);
 
-    const result = await register(formData.name, formData.email, formData.password);
-    
-    if (result.success) {
-      navigate("/dashboard");
+    try {
+      const response = await fetch('http://localhost:3000/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          password: formData.password
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        toast.success(data.message);
+        // Redirect to check-email page
+        setTimeout(() => {
+          navigate('/check-email', { state: { email: formData.email } });
+        }, 1500);
+      } else {
+        toast.error(data.message);
+      }
+    } catch (err) {
+      toast.error("Registration failed. Please try again.");
+    } finally {
+      setIsLoading(false);
     }
-    
-    setIsLoading(false);
   };
 
   return (
@@ -70,7 +87,7 @@ function RegisterPage() {
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Name Input */}
+              {/* Name */}
               <div className="form-control">
                 <label className="label">
                   <span className="label-text font-medium">Full Name</span>
@@ -91,7 +108,7 @@ function RegisterPage() {
                 </div>
               </div>
 
-              {/* Email Input */}
+              {/* Email */}
               <div className="form-control">
                 <label className="label">
                   <span className="label-text font-medium">Email</span>
@@ -112,7 +129,7 @@ function RegisterPage() {
                 </div>
               </div>
 
-              {/* Password Input */}
+              {/* Password */}
               <div className="form-control">
                 <label className="label">
                   <span className="label-text font-medium">Password</span>
@@ -122,19 +139,26 @@ function RegisterPage() {
                     <LockIcon className="size-5 text-base-content/40" />
                   </div>
                   <input
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     name="password"
                     placeholder="••••••••"
-                    className="input input-bordered w-full pl-10"
+                    className="input input-bordered w-full pl-10 pr-12"
                     value={formData.password}
                     onChange={handleChange}
                     required
                     minLength={6}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/50 hover:text-base-content"
+                  >
+                    {showPassword ? '👁️' : '👁️‍🗨️'}
+                  </button>
                 </div>
               </div>
 
-              {/* Confirm Password Input */}
+              {/* Confirm Password */}
               <div className="form-control">
                 <label className="label">
                   <span className="label-text font-medium">Confirm Password</span>
@@ -144,7 +168,7 @@ function RegisterPage() {
                     <LockIcon className="size-5 text-base-content/40" />
                   </div>
                   <input
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     name="confirmPassword"
                     placeholder="••••••••"
                     className="input input-bordered w-full pl-10"
@@ -155,7 +179,7 @@ function RegisterPage() {
                 </div>
               </div>
 
-              {/* Submit Button */}
+              {/* Submit */}
               <button
                 type="submit"
                 className="btn btn-primary w-full mt-6"
@@ -172,7 +196,6 @@ function RegisterPage() {
               </button>
             </form>
 
-            {/* Login Link */}
             <div className="divider">OR</div>
             <p className="text-center text-base-content/60">
               Already have an account?{" "}
@@ -183,11 +206,7 @@ function RegisterPage() {
           </div>
         </div>
 
-        {/* Back to Home */}
-        <Link
-          to="/"
-          className="btn btn-ghost w-full mt-4"
-        >
+        <Link to="/" className="btn btn-ghost w-full mt-4">
           ← Back to Home
         </Link>
       </div>

@@ -18,14 +18,13 @@ export const AuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Check if user is logged in on mount
   useEffect(() => {
     checkAuth();
   }, []);
 
   const checkAuth = async () => {
     const token = localStorage.getItem("token");
-    
+
     if (!token) {
       setIsLoading(false);
       return;
@@ -37,6 +36,16 @@ export const AuthProvider = ({ children }) => {
           Authorization: `Bearer ${token}`,
         },
       });
+
+      if (response.status === 401) {
+        // ✅ Sirf unauthorized pe token hatao
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        setUser(null);
+        setIsAuthenticated(false);
+        setIsLoading(false);
+        return;
+      }
 
       if (!response.ok) throw new Error("Auth failed");
 
@@ -70,11 +79,11 @@ export const AuthProvider = ({ children }) => {
       }
 
       const { token, user } = data;
-      
+
       localStorage.setItem("token", token);
       setUser(user);
       setIsAuthenticated(true);
-      
+
       toast.success("Login successful!");
       return { success: true };
     } catch (error) {
@@ -100,14 +109,9 @@ export const AuthProvider = ({ children }) => {
         throw new Error(data.message || "Registration failed");
       }
 
-      const { token, user } = data;
-      
-      localStorage.setItem("token", token);
-      setUser(user);
-      setIsAuthenticated(true);
-      
-      toast.success("Registration successful!");
-      return { success: true };
+      // ✅ Registration ke baad sirf message dikhao, token save mat karo
+      toast.success("Registration successful! Please verify your email.");
+      return { success: true, requiresVerification: data.requiresVerification };
     } catch (error) {
       const message = error.message || "Registration failed";
       toast.error(message);
@@ -117,6 +121,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     localStorage.removeItem("token");
+    localStorage.removeItem("user");
     setUser(null);
     setIsAuthenticated(false);
     toast.success("Logged out successfully");
