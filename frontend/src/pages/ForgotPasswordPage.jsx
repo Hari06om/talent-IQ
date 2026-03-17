@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { SparklesIcon, MailIcon } from 'lucide-react';
+import axiosInstance from '../lib/axios';
 
 function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -12,20 +13,13 @@ function ForgotPasswordPage() {
     e.preventDefault();
     setMessage('');
     setLoading(true);
-
     try {
-      const response = await fetch('http://localhost:3000/api/auth/forgot-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-
-      const data = await response.json();
-      setIsError(!response.ok);
+      const { data } = await axiosInstance.post('/auth/forgot-password', { email });
+      setIsError(false);
       setMessage(data.message);
     } catch (err) {
       setIsError(true);
-      setMessage('Failed to send reset email. Please try again.');
+      setMessage(err.response?.data?.message || 'Failed to send reset email. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -34,7 +28,6 @@ function ForgotPasswordPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-base-100 via-base-200 to-base-300 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        {/* Logo */}
         <Link to="/" className="flex items-center justify-center gap-3 mb-8 hover:scale-105 transition-transform">
           <div className="size-12 rounded-xl bg-gradient-to-br from-primary via-secondary to-accent flex items-center justify-center shadow-lg">
             <SparklesIcon className="size-7 text-white" />
@@ -43,20 +36,17 @@ function ForgotPasswordPage() {
             Talent IQ
           </span>
         </Link>
-
         <div className="card bg-base-100 shadow-2xl">
           <div className="card-body">
             <h2 className="card-title text-3xl font-bold justify-center mb-1">Forgot Password</h2>
             <p className="text-center text-base-content/60 mb-6">
               Enter your email to receive a password reset link
             </p>
-
             {message && (
               <div className={`alert ${isError ? 'alert-error' : 'alert-success'} mb-4`}>
                 <span className="text-sm">{message}</span>
               </div>
             )}
-
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="form-control">
                 <label className="label">
@@ -76,7 +66,6 @@ function ForgotPasswordPage() {
                   />
                 </div>
               </div>
-
               <button type="submit" disabled={loading} className="btn btn-primary w-full mt-4">
                 {loading ? (
                   <><span className="loading loading-spinner"></span> Sending...</>
@@ -85,7 +74,6 @@ function ForgotPasswordPage() {
                 )}
               </button>
             </form>
-
             <div className="divider"></div>
             <Link to="/login" className="btn btn-ghost w-full">
               ← Back to Login

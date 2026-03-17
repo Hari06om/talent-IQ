@@ -12,11 +12,11 @@ import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
 import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
 import CheckEmailPage from "./pages/CheckEmailPage.jsx";
+import SessionPage from "./pages/SessionPage.jsx"; // ← ADD THIS
 
 function App() {
   const { isAuthenticated, isLoading } = useAuth();
 
-  // Prevent flickering effect
   if (isLoading) {
     return (
       <div className="h-screen flex items-center justify-center bg-base-100">
@@ -35,6 +35,7 @@ function App() {
         <Route path="/problems" element={isAuthenticated ? <ProblemsPage /> : <Navigate to={"/login"} />} />
         <Route path="/problem/:id" element={isAuthenticated ? <ProblemPage /> : <Navigate to={"/login"} />} />
         <Route path="/profile" element={isAuthenticated ? <ProfileCard /> : <Navigate to={"/login"} />} />
+        <Route path="/session/:id" element={isAuthenticated ? <SessionPage /> : <Navigate to={"/login"} />} /> {/* ← ADD THIS */}
         <Route path="/check-email" element={<CheckEmailPage/>} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
