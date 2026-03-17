@@ -8,6 +8,5 @@ ur problem.js main dikat hye ki cpp ka koi panal nhi hye
 npm run build
 npm install concurrently --save-dev
 npm install nodemon --save-dev
-
-
-
+cd /Volumes/Isha/talent-IQ/backend
+npm install stream-chat

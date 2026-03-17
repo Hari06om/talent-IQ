@@ -12,10 +12,13 @@
   "dependencies": {
     "@clerk/clerk-react": "^5.59.2",
     "@monaco-editor/react": "^4.7.0",
+    "@stream-io/video-react-sdk": "^1.33.4",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-query": "^5.90.16",
     "axios": "^1.13.2",
     "canvas-confetti": "^1.9.3",
+    "data-fns": "^1.1.0",
+    "date-fns": "^4.1.0",
     "lucide-react": "^0.562.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -24,6 +27,8 @@
     "react-router": "^7.10.1",
     "react-router-dom": "^7.10.1",
     "root": "github:tanstack/react-query",
+    "stream-chat": "^9.38.0",
+    "stream-chat-react": "^13.14.2",
     "tailwindcss": "^4.1.18",
     "talent-iq": "file:.."
   },
