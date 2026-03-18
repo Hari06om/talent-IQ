@@ -29,27 +29,41 @@
 ### Backend (`/backend`)
 
 ```bash
+
 PORT=3000
 NODE_ENV=development
+# MongoDB
 
 DB_URL=your_mongodb_connection_url
 
-INNGEST_EVENT_KEY=your_inngest_event_key
-INNGEST_SIGNING_KEY=your_inngest_signing_key
+# Jwt
+JWT_SECRET= make a secert code
+
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USER=Your email 
+EMAIL_PASSWORD= App password
+
+# Stream Chat (optional)
 
 STREAM_API_KEY=your_stream_api_key
 STREAM_API_SECRET=your_stream_api_secret
 
-CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
-CLERK_SECRET_KEY=your_clerk_secret_key
-
+# Frontend URL
 CLIENT_URL=http://localhost:5173
+
+# App Configuration
+APP_NAME= TalentIQ
+APP_DESCRIPTION= A comprehensive talent management platform for recruitment, employee engagement, and performance tracking.
+APP_VERSION=1.0.0
+
+
 ```
 
 ### Frontend (`/frontend`)
 
 ```bash
-VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+
 
 VITE_API_URL=http://localhost:3000/api
 
