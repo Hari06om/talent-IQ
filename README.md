@@ -72,13 +72,16 @@ VITE_STREAM_API_KEY=your_stream_api_key
 
 ---
 
-## 🔧 Run the Backend
+## 🔧 Run the Project 
 
 ```bash
 
-cd backend
-npm install
-npm run dev
+npm run build
+npm install concurrently --save-dev
+npm install nodemon --save-dev
+cd /Volumes/Isha/talent-IQ/backend
+npm install stream-chat
+
 ```
 
 ---
@@ -86,8 +89,7 @@ npm run dev
 ## 🔧 Run the Frontend
 
 ```
-bash
-cd frontend
-npm install
+bash 
+cd Talent-iq
 npm run dev
 ```
