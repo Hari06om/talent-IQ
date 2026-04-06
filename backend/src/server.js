@@ -40,8 +40,8 @@
 
 // /* ✅ API Routes */
 // app.use("/api", testRoute);
-// app.use("/api", authRoute);
-// app.use("/api", submissionRoute);
+// app.use("/api/auth", authRoute);
+ƒ// app.use("/api", submissionRoute);
 // app.use("/api", dashboardRoute);
 // app.use("/api", executeRoute);
 // app.use("/api/sessions", sessionRoute);
@@ -133,7 +133,7 @@ app.use((req, res, next) => {
 
 /* API Routes */
 app.use("/api", testRoute);
-app.use("/api", authRoute);
+app.use("/api/auth", authRoute);
 app.use("/api", submissionRoute);
 app.use("/api", dashboardRoute);
 app.use("/api", executeRoute);
