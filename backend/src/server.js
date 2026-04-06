@@ -76,6 +76,7 @@
 // startServer();
 
 
+
 import express from "express";
 import path from "path";
 
@@ -104,7 +105,7 @@ app.use((req, res, next) => {
   const allowedOrigins = [
     "http://localhost:5173",
     "http://localhost:5174",
-    "https://talent-iq-pearl.vercel.app"
+    "https://talent-iq-pearl.vercel.app",
   ];
 
   const origin = req.headers.origin;
@@ -148,8 +149,19 @@ app.get("/", (req, res) => {
 if (ENV.NODE_ENV === "production") {
   app.use(express.static(path.join(__dirname, "../frontend/dist")));
 
-  app.get("*", (req, res) => {
+  // FIXED: replaced app.get("*") with app.use()
+  app.use((req, res) => {
     res.sendFile(path.join(__dirname, "../frontend/dist/index.html"));
+  });
+}
+
+/* 404 Fallback for non-production */
+if (ENV.NODE_ENV !== "production") {
+  app.use((req, res) => {
+    res.status(404).json({
+      success: false,
+      message: "Route not found",
+    });
   });
 }
 
@@ -164,6 +176,7 @@ const startServer = async () => {
     });
   } catch (error) {
     console.log("Server Start Error:", error.message);
+    process.exit(1);
   }
 };
 
