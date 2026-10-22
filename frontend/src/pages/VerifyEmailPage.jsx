@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { CheckCircleIcon, XCircleIcon, LoaderIcon, SparklesIcon } from 'lucide-react';
@@ -7,19 +7,20 @@ function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { verifyEmail } = useAuth();
-  
-  const [status, setStatus] = useState('verifying'); // verifying | success | error
-  const [message, setMessage] = useState('');
-  
   const token = searchParams.get('token');
+  const [status, setStatus] = useState(token ? 'verifying' : 'error'); // verifying | success | error
+  const [message, setMessage] = useState(token ? '' : 'Invalid verification link. The token is missing.');
+  const attemptedToken = useRef(undefined);
 
   useEffect(() => {
+    if (attemptedToken.current === token) return;
+    attemptedToken.current = token;
+
     if (!token) {
-      setStatus('error');
-      setMessage('Invalid verification link. The token is missing.');
       return;
     }
 
+    let redirectTimer;
     const verify = async () => {
       const result = await verifyEmail(token);
       
@@ -28,16 +29,22 @@ function VerifyEmailPage() {
         setMessage(result.message || 'Email verified successfully!');
         
         // Redirect to dashboard after 2 seconds
-        setTimeout(() => {
+        redirectTimer = setTimeout(() => {
           navigate('/dashboard');
         }, 2000);
       } else {
         setStatus('error');
-        setMessage(result.error || 'Verification failed. The link may have expired.');
+        const reason = result.error || 'Verification failed.';
+        setMessage(/already verified|already used/i.test(reason)
+          ? 'This verification link has already been used. You can log in to your verified account.'
+          : /expired/i.test(reason) && !/invalid/i.test(reason)
+            ? 'This verification link has expired. Request a new verification email and try again.'
+            : 'This verification link is invalid, expired, or may already have been used. Request a new verification email and try again.');
       }
     };
 
     verify();
+    return () => clearTimeout(redirectTimer);
   }, [token, verifyEmail, navigate]);
 
   return (

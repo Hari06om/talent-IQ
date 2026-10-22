@@ -1,183 +1,73 @@
-// import express from "express";
-// import path from "path";
+import app from "./app.js";
+import { ENV, validateEnv } from "./config/env.js";
+import { connectDB, disconnectDB } from "./config/database.js";
+import { logger } from "./config/logger.js";
 
-// /* ✅ ENV + DB */
-// import { ENV } from "./lib/env.js";
-// import { connectDB } from "./lib/db.js";
+let server;
 
-// /* ✅ Routes */
-// import testRoute from "./routes/testRoute.js";
-// import authRoute from "./routes/authRoute.js";
-// import submissionRoute from "./routes/submissionRoute.js";
-// import dashboardRoute from "./routes/dashboardRoute.js";
-// import executeRoute from "./routes/executeRoute.js";
-// import sessionRoute from "./routes/sessionRoute.js";
-// import chatRoute from "./routes/chatRoutes.js";
-
-// /* ✅ App Setup */
-// const app = express();
-// const __dirname = path.resolve();
-
-// /* ✅ Middleware */
-// app.use(express.json());
-
-
-// /* ✅ CORS Configuration */
-// app.use((req, res, next) => {
-//   const allowedOrigins = ["http://localhost:5173", "http://localhost:5174"];
-//   const origin = req.headers.origin;
-//   if (allowedOrigins.includes(origin)) {
-//     res.header("Access-Control-Allow-Origin", origin);
-//   }
-//   res.header("Access-Control-Allow-Credentials", "true");
-//   res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
-//   res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
-//   if (req.method === "OPTIONS") {
-//     return res.status(200).end();
-//   }
-//   next();
-// });
-
-// /* ✅ API Routes */
-// app.use("/api", testRoute);
-// app.use("/api/auth", authRoute);
-// app.use("/api", submissionRoute);
-// app.use("/api", dashboardRoute);
-// app.use("/api", executeRoute);
-// app.use("/api/sessions", sessionRoute);
-// app.use("/api/chat", chatRoute);
-
-// /* ✅ Base Route */
-// app.get("/", (req, res) => {
-//   res.json({ message: "✅ Backend Running Successfully" });
-// });
-
-// /* ✅ Production Frontend Support */
-// if (ENV.NODE_ENV === "production") {
-//   app.use(express.static(path.join(__dirname, "../frontend/dist")));
-//   app.get("*", (req, res) => {
-//     res.sendFile(path.join(__dirname, "../frontend/dist/index.html"));
-//   });
-// }
-
-// /* ✅ Start Server */
-// const startServer = async () => {
-//   try {
-//     await connectDB();
-//     app.listen(ENV.PORT, () => {
-//       console.log(`🚀 Server running on http://localhost:${ENV.PORT}`);
-//       console.log(`✅ CORS enabled for: http://localhost:5173`);
-//     });
-//   } catch (error) {
-//     console.log("❌ Server Start Error:", error.message);
-//   }
-// };
-
-// startServer();
-
-
-
-import express from "express";
-import path from "path";
-
-/* ENV + DB */
-import { ENV } from "./lib/env.js";
-import { connectDB } from "./lib/db.js";
-
-/* Routes */
-import testRoute from "./routes/testRoute.js";
-import authRoute from "./routes/authRoute.js";
-import submissionRoute from "./routes/submissionRoute.js";
-import dashboardRoute from "./routes/dashboardRoute.js";
-import executeRoute from "./routes/executeRoute.js";
-import sessionRoute from "./routes/sessionRoute.js";
-import chatRoute from "./routes/chatRoutes.js";
-
-/* App Setup */
-const app = express();
-const __dirname = path.resolve();
-
-/* Middleware */
-app.use(express.json());
-
-/* CORS Configuration */
-app.use((req, res, next) => {
-  const allowedOrigins = [
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "https://talent-iq-pearl.vercel.app",
-  ];
-
-  const origin = req.headers.origin;
-
-  if (allowedOrigins.includes(origin)) {
-    res.header("Access-Control-Allow-Origin", origin);
-  }
-
-  res.header("Access-Control-Allow-Credentials", "true");
-  res.header(
-    "Access-Control-Allow-Methods",
-    "GET, POST, PUT, DELETE, PATCH, OPTIONS"
-  );
-  res.header(
-    "Access-Control-Allow-Headers",
-    "Content-Type, Authorization"
-  );
-
-  if (req.method === "OPTIONS") {
-    return res.status(200).end();
-  }
-
-  next();
-});
-
-/* API Routes */
-app.use("/api", testRoute);
-app.use("/api/auth", authRoute);
-app.use("/api", submissionRoute);
-app.use("/api", dashboardRoute);
-app.use("/api", executeRoute);
-app.use("/api/sessions", sessionRoute);
-app.use("/api/chat", chatRoute);
-
-/* Base Route */
-app.get("/", (req, res) => {
-  res.json({ message: "Backend Running Successfully" });
-});
-
-/* Production Frontend Support */
-if (ENV.NODE_ENV === "production") {
-  app.use(express.static(path.join(__dirname, "../frontend/dist")));
-
-  // FIXED: replaced app.get("*") with app.use()
-  app.use((req, res) => {
-    res.sendFile(path.join(__dirname, "../frontend/dist/index.html"));
-  });
-}
-
-/* 404 Fallback for non-production */
-if (ENV.NODE_ENV !== "production") {
-  app.use((req, res) => {
-    res.status(404).json({
-      success: false,
-      message: "Route not found",
-    });
-  });
-}
-
-/* Start Server */
 const startServer = async () => {
   try {
+    // 1. Validate environment
+    validateEnv();
+
+    // 2. Connect to database
     await connectDB();
 
-    app.listen(ENV.PORT, () => {
-      console.log(`Server running on port ${ENV.PORT}`);
-      console.log("CORS enabled for Vercel frontend");
+    // 3. Start listening
+    server = app.listen(ENV.PORT, () => {
+      logger.info(`🚀 Talent IQ Server running on http://localhost:${ENV.PORT}`);
+      logger.info(`🔒 Environment: ${ENV.NODE_ENV}`);
+      logger.info(`🌐 Client URL: ${ENV.CLIENT_URL}`);
     });
+
+    // Configure connection keep-alive timeouts for high throughput
+    server.keepAliveTimeout = 65000;
+    server.headersTimeout = 66000;
   } catch (error) {
-    console.log("Server Start Error:", error.message);
+    logger.error("❌ Fatal Server Startup Error", error);
     process.exit(1);
   }
 };
 
+/* Graceful Shutdown Handler */
+const gracefulShutdown = async (signal) => {
+  logger.info(`Received ${signal}. Starting graceful shutdown...`);
+
+  if (server) {
+    server.close(async () => {
+      logger.info("HTTP server closed. Ceased accepting new connections.");
+      try {
+        await disconnectDB();
+        logger.info("Database connection closed cleanly.");
+        process.exit(0);
+      } catch (dbError) {
+        logger.error("Error closing database connection", dbError);
+        process.exit(1);
+      }
+    });
+
+    // Force shutdown if cleanup takes too long
+    setTimeout(() => {
+      logger.error("Forced shutdown after 10s timeout.");
+      process.exit(1);
+    }, 10000).unref();
+  } else {
+    process.exit(0);
+  }
+};
+
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+
+process.on("unhandledRejection", (reason) => {
+  logger.error("Unhandled Promise Rejection", reason);
+});
+
+process.on("uncaughtException", (error) => {
+  logger.error("Uncaught Exception", error);
+  process.exit(1);
+});
+
 startServer();
+
+export { server };

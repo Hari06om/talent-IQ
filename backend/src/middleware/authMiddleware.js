@@ -1,29 +1,42 @@
 import jwt from "jsonwebtoken";
-import { ENV } from "../lib/env.js";
+import { ENV } from "../config/env.js";
 import User from "../models/User.js";
+import { ApiError } from "../utils/ApiError.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
-export const protectRoute = async (req, res, next) => {
+export const protectRoute = asyncHandler(async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    throw new ApiError(401, "❌ Unauthorized - No token provided");
+  }
+
+  const token = authHeader.split(" ")[1];
+  if (!token) {
+    throw new ApiError(401, "❌ Unauthorized - Invalid token format");
+  }
+
   try {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({ message: "❌ No token — Unauthorized" });
+    const decoded = jwt.verify(token, ENV.JWT_SECRET);
+    if (!decoded || !decoded.id) {
+      throw new ApiError(401, "❌ Unauthorized - Invalid token payload");
     }
 
-    const token = authHeader.split(" ")[1];
-    const decoded = jwt.verify(token, ENV.JWT_SECRET);
-    const user = await User.findById(decoded.id).select("-password");
-
+    // Use .lean() to prevent hydrating full Mongoose document for high-throughput auth checks
+    const user = await User.findById(decoded.id).select("-password").lean();
     if (!user) {
-      return res.status(401).json({ message: "❌ User not found" });
+      throw new ApiError(401, "❌ User not found");
     }
 
     req.user = user;
     next();
   } catch (error) {
-    return res.status(401).json({
-      message: "❌ Invalid or expired token",
-      error: error.message,
-    });
+    if (error instanceof ApiError) throw error;
+    if (error.name === "TokenExpiredError") {
+      throw new ApiError(401, "❌ Token expired. Please log in again.");
+    }
+    throw new ApiError(401, "❌ Invalid or expired token");
   }
-};
+});
+
+export const authMiddleware = protectRoute;

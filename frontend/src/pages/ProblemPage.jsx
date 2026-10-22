@@ -8,6 +8,7 @@ import ProblemDescription from "../components/ProblemDescription";
 import OutputPanel from "../components/OutputPanel";
 import CodeEditorPanel from "../components/CodeEditorPanel";
 import { executeCode } from "../lib/piston";
+import axiosInstance from "../lib/axios";
 
 import toast from "react-hot-toast";
 import confetti from "canvas-confetti";
@@ -90,7 +91,6 @@ function ProblemPage() {
     setIsRunning(false);
 
     // check if code executed successfully and matches expected output
-
     if (result.success) {
       const expectedOutput = currentProblem.expectedOutput[selectedLanguage];
       const testsPassed = checkIfTestsPassed(result.output, expectedOutput);
@@ -98,6 +98,20 @@ function ProblemPage() {
       if (testsPassed) {
         triggerConfetti();
         toast.success("All tests passed! Great job!");
+
+        // Persist successful submission to MongoDB if user is logged in
+        try {
+          const token = localStorage.getItem("token");
+          if (token) {
+            await axiosInstance.post("/submission", {
+              problemId: currentProblemId,
+              language: selectedLanguage,
+              status: "Accepted",
+            });
+          }
+        } catch (subErr) {
+          console.error("Submission save error:", subErr);
+        }
       } else {
         toast.error("Tests failed. Check your output!");
       }

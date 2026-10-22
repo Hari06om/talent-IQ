@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import axiosInstance from '../lib/axios';
 
 const AuthContext = createContext();
@@ -114,7 +114,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   // Verify email with token
-  const verifyEmail = async (token) => {
+  const verifyEmail = useCallback(async (token) => {
     try {
       const { data } = await axiosInstance.get(`/auth/verify-email/${token}`);
 
@@ -132,7 +132,7 @@ export const AuthProvider = ({ children }) => {
         error: error.response?.data?.message || 'Verification failed. Please try again.'
       };
     }
-  };
+  }, []);
 
   // Forgot password
   const forgotPassword = async (email) => {

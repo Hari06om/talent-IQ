@@ -58,6 +58,10 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+/* ✅ Indexes for high performance authentication lookups */
+userSchema.index({ emailVerificationToken: 1, emailVerificationExpires: 1 });
+userSchema.index({ passwordResetToken: 1, passwordResetExpires: 1 });
+
 /* ✅ Hash password before saving */
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;

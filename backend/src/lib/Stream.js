@@ -1,31 +1,68 @@
 import { StreamChat } from "stream-chat";
 import { StreamClient } from "@stream-io/node-sdk";
-import { ENV } from "./env.js";
+import { ENV } from "../config/env.js";
+import { logger } from "../config/logger.js";
 
 const apiKey = ENV.STREAM_API_KEY;
 const apiSecret = ENV.STREAM_API_SECRET;
 
-if (!apiKey || !apiSecret) {
-  console.error("STREAM_API_KEY or STREAM_API_SECRET is missing");
+const hasStreamCredentials = Boolean(apiKey && apiSecret);
+
+let chatClientInstance = null;
+let streamClientInstance = null;
+
+if (hasStreamCredentials) {
+  try {
+    chatClientInstance = StreamChat.getInstance(apiKey, apiSecret);
+    streamClientInstance = new StreamClient(apiKey, apiSecret);
+  } catch (error) {
+    logger.error("Failed to initialize Stream clients", error);
+  }
+} else {
+  logger.warn("⚠️ STREAM_API_KEY or STREAM_API_SECRET is missing. Stream video/chat features disabled in this environment.");
+
+  // Safe fallback mock so calls don't throw syntax or null pointer errors
+  chatClientInstance = {
+    createToken: (userId) => `mock_token_for_${userId}`,
+    channel: () => ({
+      create: async () => ({}),
+      addMembers: async () => ({}),
+      delete: async () => ({}),
+    }),
+    upsertUser: async () => ({}),
+    deleteUser: async () => ({}),
+  };
+
+  streamClientInstance = {
+    video: {
+      call: () => ({
+        getOrCreate: async () => ({}),
+        delete: async () => ({}),
+      }),
+    },
+  };
 }
 
-export const chatClient = StreamChat.getInstance(apiKey, apiSecret); // will be used chat features
-export const streamClient = new StreamClient(apiKey, apiSecret); // will be used for video calls
+export const chatClient = chatClientInstance;
+export const streamClient = streamClientInstance;
+export const isStreamAvailable = () => hasStreamCredentials;
 
 export const upsertStreamUser = async (userData) => {
+  if (!hasStreamCredentials) return;
   try {
     await chatClient.upsertUser(userData);
-    console.log("Stream user upserted successfully:", userData);
+    logger.debug("Stream user upserted successfully", userData);
   } catch (error) {
-    console.error("Error upserting Stream user:", error);
+    logger.error("Error upserting Stream user", error);
   }
 };
 
 export const deleteStreamUser = async (userId) => {
+  if (!hasStreamCredentials) return;
   try {
     await chatClient.deleteUser(userId);
-    console.log("Stream user deleted successfully:", userId);
+    logger.debug("Stream user deleted successfully", { userId });
   } catch (error) {
-    console.error("Error deleting the Stream user:", error);
+    logger.error("Error deleting Stream user", error);
   }
 };

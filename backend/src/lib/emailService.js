@@ -1,40 +1,69 @@
 import { createTransport } from "nodemailer";
-import { ENV } from "./env.js";
+import { ENV } from "../config/env.js";
+import { logger } from "../config/logger.js";
 
-/* ✅ Create Email Transporter */
-const createTransporter = () => {
-  if (ENV.NODE_ENV === "production") {
-    return createTransport({
-      host: ENV.EMAIL_HOST,
-      port: ENV.EMAIL_PORT,
-      secure: true,
-      auth: {
-        user: ENV.EMAIL_USER,
-        pass: ENV.EMAIL_PASSWORD,
-      },
-    });
-  } else {
-    return createTransport({
-      service: "gmail",
-      auth: {
-        user: ENV.EMAIL_USER,
-        pass: ENV.EMAIL_PASSWORD,
-      },
-    });
+/* ✅ Singleton email transporter with connection pooling */
+let transporterInstance = null;
+
+const getTransporter = () => {
+  if (transporterInstance) return transporterInstance;
+
+  const isConfigured = Boolean(ENV.EMAIL_USER && ENV.EMAIL_PASSWORD);
+  if (!isConfigured) {
+    logger.warn("⚠️ Email credentials missing. Outgoing emails will be logged instead of sent.");
+    return null;
   }
+
+  try {
+    if (ENV.NODE_ENV === "production") {
+      transporterInstance = createTransport({
+        host: ENV.EMAIL_HOST,
+        port: ENV.EMAIL_PORT,
+        secure: ENV.EMAIL_PORT === 465,
+        pool: true,
+        maxConnections: 5,
+        maxMessages: 100,
+        auth: {
+          user: ENV.EMAIL_USER,
+          pass: ENV.EMAIL_PASSWORD,
+        },
+      });
+    } else {
+      transporterInstance = createTransport({
+        service: "gmail",
+        pool: true,
+        maxConnections: 3,
+        auth: {
+          user: ENV.EMAIL_USER,
+          pass: ENV.EMAIL_PASSWORD,
+        },
+      });
+    }
+  } catch (error) {
+    logger.error("Failed to initialize Nodemailer transporter", error);
+  }
+
+  return transporterInstance;
 };
 
 /* ✅ Send Email Verification */
 export const sendVerificationEmail = async (email, name, verificationToken) => {
   try {
-    const transporter = createTransporter();
-    
-    const verificationUrl = `${ENV.CLIENT_URL}/verify-email?token=${verificationToken}`;
-    
+    const transporter = getTransporter();
+    const verificationUrl = new URL(
+      `/verify-email?token=${encodeURIComponent(verificationToken)}`,
+      ENV.CLIENT_URL
+    ).toString();
+
+    if (!transporter) {
+      logger.info(`[MOCK EMAIL] Verification link for ${email}: ${verificationUrl}`);
+      return true;
+    }
+
     const mailOptions = {
-      from: `"${ENV.APP_NAME || 'Your App'}" <${ENV.EMAIL_USER}>`,
+      from: `"${ENV.APP_NAME}" <${ENV.EMAIL_USER}>`,
       to: email,
-      subject: "Verify Your Email Address",
+      subject: `Verify Your Email Address - ${ENV.APP_NAME}`,
       html: `
         <!DOCTYPE html>
         <html>
@@ -44,56 +73,58 @@ export const sendVerificationEmail = async (email, name, verificationToken) => {
             .container { max-width: 600px; margin: 0 auto; padding: 20px; }
             .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
             .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-            .button { display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+            .button { display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; font-weight: bold; }
             .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
           </style>
         </head>
         <body>
           <div class="container">
             <div class="header">
-              <h1>Welcome to ${ENV.APP_NAME || 'Our Platform'}! 🎉</h1>
+              <h1>Welcome to ${ENV.APP_NAME}! 🎉</h1>
             </div>
             <div class="content">
               <h2>Hi ${name}!</h2>
               <p>Thank you for registering. Please verify your email address to activate your account.</p>
-              <p>Click the button below to verify your email:</p>
               <div style="text-align: center;">
                 <a href="${verificationUrl}" class="button">Verify Email Address</a>
               </div>
               <p>Or copy and paste this link in your browser:</p>
               <p style="word-break: break-all; color: #667eea;">${verificationUrl}</p>
               <p><strong>This link will expire in 24 hours.</strong></p>
-              <p>If you didn't create an account, please ignore this email.</p>
             </div>
             <div class="footer">
-              <p>© ${new Date().getFullYear()} ${ENV.APP_NAME || 'Your App'}. All rights reserved.</p>
+              <p>© ${new Date().getFullYear()} ${ENV.APP_NAME}. All rights reserved.</p>
             </div>
           </div>
         </body>
         </html>
       `,
     };
-    
+
     await transporter.sendMail(mailOptions);
-    console.log("✅ Verification email sent to:", email);
+    logger.info(`✅ Verification email sent to: ${email}`);
     return true;
   } catch (error) {
-    console.error("❌ Email sending error:", error);
-    throw new Error("Failed to send verification email");
+    logger.error("❌ Email sending error in sendVerificationEmail", error);
+    return false;
   }
 };
 
 /* ✅ Send Password Reset Email */
 export const sendPasswordResetEmail = async (email, name, resetToken) => {
   try {
-    const transporter = createTransporter();
-    
+    const transporter = getTransporter();
     const resetUrl = `${ENV.CLIENT_URL}/reset-password?token=${resetToken}`;
-    
+
+    if (!transporter) {
+      logger.info(`[MOCK EMAIL] Password reset link for ${email}: ${resetUrl}`);
+      return true;
+    }
+
     const mailOptions = {
-      from: `"${ENV.APP_NAME || 'Your App'}" <${ENV.EMAIL_USER}>`,
+      from: `"${ENV.APP_NAME}" <${ENV.EMAIL_USER}>`,
       to: email,
-      subject: "Password Reset Request",
+      subject: `Password Reset Request - ${ENV.APP_NAME}`,
       html: `
         <!DOCTYPE html>
         <html>
@@ -103,96 +134,67 @@ export const sendPasswordResetEmail = async (email, name, resetToken) => {
             .container { max-width: 600px; margin: 0 auto; padding: 20px; }
             .header { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
             .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-            .button { display: inline-block; padding: 12px 30px; background: #f5576c; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
-            .warning { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; }
+            .button { display: inline-block; padding: 12px 30px; background: #f5576c; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; font-weight: bold; }
             .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
           </style>
         </head>
         <body>
           <div class="container">
             <div class="header">
-              <h1>🔐 Password Reset Request</h1>
+              <h1>Password Reset Request</h1>
             </div>
             <div class="content">
-              <h2>Hi ${name},</h2>
-              <p>We received a request to reset your password. Click the button below to create a new password:</p>
+              <h2>Hi ${name}!</h2>
+              <p>You recently requested to reset your password for your ${ENV.APP_NAME} account.</p>
               <div style="text-align: center;">
                 <a href="${resetUrl}" class="button">Reset Password</a>
               </div>
               <p>Or copy and paste this link in your browser:</p>
               <p style="word-break: break-all; color: #f5576c;">${resetUrl}</p>
               <p><strong>This link will expire in 1 hour.</strong></p>
-              <div class="warning">
-                <strong>⚠️ Security Notice:</strong> If you didn't request this password reset, please ignore this email. Your password will remain unchanged.
-              </div>
             </div>
             <div class="footer">
-              <p>© ${new Date().getFullYear()} ${ENV.APP_NAME || 'Your App'}. All rights reserved.</p>
+              <p>© ${new Date().getFullYear()} ${ENV.APP_NAME}. All rights reserved.</p>
             </div>
           </div>
         </body>
         </html>
       `,
     };
-    
+
     await transporter.sendMail(mailOptions);
-    console.log("✅ Password reset email sent to:", email);
+    logger.info(`✅ Password reset email sent to: ${email}`);
     return true;
   } catch (error) {
-    console.error("❌ Email sending error:", error);
-    throw new Error("Failed to send password reset email");
+    logger.error("❌ Email sending error in sendPasswordResetEmail", error);
+    throw new Error("Failed to send reset email");
   }
 };
 
-/* ✅ Send Welcome Email (after verification) */
+/* ✅ Send Welcome Email */
 export const sendWelcomeEmail = async (email, name) => {
   try {
-    const transporter = createTransporter();
-    
+    const transporter = getTransporter();
+    if (!transporter) return true;
+
     const mailOptions = {
-      from: `"${ENV.APP_NAME || 'Your App'}" <${ENV.EMAIL_USER}>`,
+      from: `"${ENV.APP_NAME}" <${ENV.EMAIL_USER}>`,
       to: email,
-      subject: "Welcome! Your Account is Verified",
+      subject: `Welcome to ${ENV.APP_NAME}! 🚀`,
       html: `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <style>
-            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-            .header { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-            .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-            .button { display: inline-block; padding: 12px 30px; background: #43e97b; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
-            .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>🎊 Welcome Aboard!</h1>
-            </div>
-            <div class="content">
-              <h2>Congratulations, ${name}!</h2>
-              <p>Your email has been verified successfully. You now have full access to all features.</p>
-              <div style="text-align: center;">
-                <a href="${ENV.CLIENT_URL}/dashboard" class="button">Go to Dashboard</a>
-              </div>
-              <p>Start exploring and enjoy your journey with us! 🚀</p>
-            </div>
-            <div class="footer">
-              <p>© ${new Date().getFullYear()} ${ENV.APP_NAME || 'Your App'}. All rights reserved.</p>
-            </div>
-          </div>
-        </body>
-        </html>
+        <div style="font-family: Arial, sans-serif; padding: 20px;">
+          <h2>Welcome aboard, ${name}!</h2>
+          <p>Your email has been verified. You're ready to practice technical interview problems and join collaborative coding rooms.</p>
+          <a href="${ENV.CLIENT_URL}/dashboard" style="display:inline-block;padding:10px 20px;background:#667eea;color:#fff;text-decoration:none;border-radius:4px;">Go to Dashboard</a>
+        </div>
       `,
     };
-    
+
     await transporter.sendMail(mailOptions);
-    console.log("✅ Welcome email sent to:", email);
+    logger.info(`✅ Welcome email sent to: ${email}`);
     return true;
   } catch (error) {
-    console.error("❌ Email sending error:", error);
+    logger.error("❌ Welcome email failed", error);
     return false;
   }
 };
