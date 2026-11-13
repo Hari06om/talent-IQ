@@ -10,16 +10,16 @@ import {
   changePassword,
 } from "../controllers/authController.js";
 import { protectRoute } from "../middleware/authMiddleware.js";
-import { authLimiter } from "../middleware/rateLimitMiddleware.js";
+import { authLimiter, emailLimiter } from "../middleware/rateLimitMiddleware.js";
 
 const router = express.Router();
 
 /* ✅ PUBLIC ROUTES (Protected by rate limiting against brute-force attacks) */
-router.post("/auth/register", authLimiter, register);
+router.post("/auth/register", authLimiter, emailLimiter, register);
 router.post("/auth/login", authLimiter, login);
 router.get("/auth/verify-email/:token", verifyEmail);
-router.post("/auth/resend-verification", authLimiter, resendVerificationEmail);
-router.post("/auth/forgot-password", authLimiter, forgotPassword);
+router.post("/auth/resend-verification", authLimiter, emailLimiter, resendVerificationEmail);
+router.post("/auth/forgot-password", authLimiter, emailLimiter, forgotPassword);
 router.post("/auth/reset-password/:token", authLimiter, resetPassword);
 
 /* ✅ PROTECTED ROUTES - Requires Authentication */

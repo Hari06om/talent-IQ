@@ -1,5 +1,6 @@
 import express from "express";
 import path from "path";
+import { fileURLToPath } from "url";
 import cors from "cors";
 import helmet from "helmet";
 import compression from "compression";
@@ -15,13 +16,14 @@ import executeRoute from "./routes/executeRoute.js";
 import problemRoute from "./modules/problems/problem.routes.js";
 import sessionRoute from "./routes/sessionRoute.js";
 import chatRoute from "./routes/chatRoutes.js";
+import { validateEnv } from "./config/env.js";
 
 /* Middleware */
 import { errorHandler } from "./middleware/errorMiddleware.js";
 import { notFoundHandler } from "./middleware/notFoundMiddleware.js";
 
 const app = express();
-const __dirname = path.resolve();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /* Security Headers */
 app.use(
@@ -104,11 +106,12 @@ app.use("/api", problemRoute);
 app.use("/api/sessions", sessionRoute);
 app.use("/api/chat", chatRoute);
 
+
 /* Production Frontend Static Serving */
 if (ENV.NODE_ENV === "production") {
-  const distPath = path.join(__dirname, "../frontend/dist");
+  const distPath = path.resolve(__dirname, "../..", "frontend/dist");
   app.use(express.static(distPath));
-  app.get("*", (req, res, next) => {
+  app.get("/{*path}", (req, res, next) => {
     if (req.path.startsWith("/api")) return next();
     res.sendFile(path.join(distPath, "index.html"));
   });

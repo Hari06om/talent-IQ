@@ -73,10 +73,10 @@ cp backend/.env.example backend/.env
 | `DB_URL` | MongoDB Connection URI | `mongodb://localhost:27017/talent-iq` |
 | `JWT_SECRET` | Secret key used to sign JWT authentication tokens | 32+ character random string |
 | `CLIENT_URL` | Frontend client origin (for CORS and email redirect links) | `http://localhost:5173` |
-| `EMAIL_HOST` | SMTP server host | `smtp.gmail.com` |
-| `EMAIL_PORT` | SMTP port | `587` |
-| `EMAIL_USER` | SMTP username / email address | `user@example.com` |
-| `EMAIL_PASSWORD`| SMTP password / application password | `app_password` |
+| `VERNATA_LABS_MAIL_API_URL` | Backend-only email delivery endpoint | Set in `backend/.env` |
+| `EMAIL_REQUEST_TIMEOUT_MS` | Per-request timeout for email delivery | `10000` |
+| `EMAIL_MAX_ATTEMPTS` | Maximum delivery attempts | `3` |
+| `EMAIL_RETRY_DELAY_MS` | Base delay for retry backoff | `200` |
 | `STREAM_API_KEY` | Stream API key (optional for video interviews) | `optional_key` |
 | `STREAM_API_SECRET` | Stream API secret (optional for video interviews) | `optional_secret` |
 | `PISTON_URL` | Custom/self-hosted Piston execution endpoint (optional) | `optional_piston_url` |

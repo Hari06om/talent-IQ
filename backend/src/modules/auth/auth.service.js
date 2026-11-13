@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import User from "../../models/User.js";
 import { ENV } from "../../config/env.js";
+import { logger } from "../../config/logger.js";
 import { ApiError } from "../../utils/ApiError.js";
 import {
   sendVerificationEmail,
@@ -53,8 +54,7 @@ export const registerUser = async ({ name, email, password }) => {
   const verificationToken = user.generateEmailVerificationToken();
   await user.save();
 
-  // Non-blocking email dispatch
-  sendVerificationEmail(user.email, user.name, verificationToken).catch(() => {});
+  await sendVerificationEmail(user.email, user.name, verificationToken);
 
   return {
     user: sanitizeUser(user),
@@ -83,7 +83,9 @@ export const verifyUserEmail = async (token) => {
   user.emailVerificationExpires = undefined;
   await user.save();
 
-  sendWelcomeEmail(user.email, user.name).catch(() => {});
+  sendWelcomeEmail(user.email, user.name).catch((error) => {
+    logger.warn("Welcome email delivery did not complete", { reason: error.message });
+  });
 
   const authToken = generateToken(user._id);
 
