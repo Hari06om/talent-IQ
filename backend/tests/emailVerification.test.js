@@ -1,6 +1,6 @@
 // End-to-end email verification flow. Needs a throwaway MongoDB:
 //   TEST_DB_URL=mongodb://127.0.0.1:27017/talent-iq-test npm test
-// The mail API is replaced by a local server, so no real email is sent.
+// Mail requests are intercepted, so no real email is sent.
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
@@ -14,7 +14,10 @@ describe("Email verification flow", { skip: !TEST_DB_URL && "TEST_DB_URL not set
   const password = "Passw0rd!";
   const inbox = [];
   let mailStatus = 200;
-  let mailServer, server, baseUrl, mailUrl, User, db;
+  const mailUrl = "https://mail.invalid/private-mail-path";
+  const realFetch = globalThis.fetch;
+  let server, baseUrl, User, db;
+  let requests = 0;
 
   const listen = (s) => new Promise((resolve) => s.listen(0, "127.0.0.1", resolve));
 
@@ -23,6 +26,8 @@ describe("Email verification flow", { skip: !TEST_DB_URL && "TEST_DB_URL not set
       method,
       headers: {
         "Content-Type": "application/json",
+        // A different client address each time, so rate limits do not interfere
+        "X-Forwarded-For": `10.0.0.${++requests}`,
         ...(token && { Authorization: `Bearer ${token}` }),
       },
       body: body && JSON.stringify(body),
@@ -36,16 +41,11 @@ describe("Email verification flow", { skip: !TEST_DB_URL && "TEST_DB_URL not set
   };
 
   before(async () => {
-    mailServer = http.createServer((req, res) => {
-      let raw = "";
-      req.on("data", (chunk) => (raw += chunk));
-      req.on("end", () => {
-        if (mailStatus === 200) inbox.push(JSON.parse(raw));
-        res.writeHead(mailStatus).end();
-      });
-    });
-    await listen(mailServer);
-    mailUrl = `http://127.0.0.1:${mailServer.address().port}/private-mail-path`;
+    globalThis.fetch = async (url, options) => {
+      if (url !== mailUrl) return realFetch(url, options);
+      if (mailStatus === 200) inbox.push(JSON.parse(options.body));
+      return new Response("{}", { status: mailStatus });
+    };
 
     // Set before importing the app; values from .env do not override these
     Object.assign(process.env, {
@@ -53,7 +53,8 @@ describe("Email verification flow", { skip: !TEST_DB_URL && "TEST_DB_URL not set
       DB_URL: TEST_DB_URL,
       JWT_SECRET: "test-only-secret",
       CLIENT_URL: "http://client.test",
-      VERNATA_LABS_MAIL_AP: mailUrl,
+      VERNATA_LABS_MAIL_API_URL: mailUrl,
+      TRUST_PROXY: "1",
     });
 
     const { default: app } = await import("../src/app.js");
@@ -70,7 +71,7 @@ describe("Email verification flow", { skip: !TEST_DB_URL && "TEST_DB_URL not set
     await User?.deleteMany({ email: { $in: emails } });
     await db?.disconnectDB();
     server?.close();
-    mailServer?.close();
+    globalThis.fetch = realFetch;
   });
 
   it("sends a verification link on registration, without leaking secrets", async () => {

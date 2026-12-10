@@ -5,7 +5,7 @@ import app from "../src/app.js";
 import User from "../src/models/User.js";
 import Session from "../src/models/Session.js";
 import { ENV, validateEnv } from "../src/config/env.js";
-import { generateToken, loginUser } from "../src/modules/auth/auth.service.js";
+import { generateToken, loginUser, verifyUserEmail, resendVerification } from "../src/modules/auth/auth.service.js";
 import { createSubmission } from "../src/modules/submissions/submission.service.js";
 import { protectRoute } from "../src/middleware/authMiddleware.js";
 import { getSessionById } from "../src/controllers/sessionController.js";
@@ -105,5 +105,38 @@ describe("Hardening", () => {
     assert.equal((await view(ID)).callId, "secret-call");
     assert.equal((await view(OTHER)).callId, undefined);
     stub.mock.restore();
+  });
+
+  it("tells invalid, expired and already-used verification links apart", async () => {
+    let user = null;
+    const stub = mock.method(User, "findOne", () => chain(user));
+
+    await assert.rejects(verifyUserEmail("t"), /Invalid verification link/);
+    user = { isEmailVerified: false, emailVerificationExpires: new Date(Date.now() - 1000) };
+    await assert.rejects(verifyUserEmail("t"), /expired/);
+    user = { isEmailVerified: true };
+    await assert.rejects(verifyUserEmail("t"), /already verified/);
+    stub.mock.restore();
+  });
+
+  it("reports a failed verification email instead of claiming success", async () => {
+    const user = {
+      email: "a@example.test",
+      name: "A",
+      isEmailVerified: false,
+      generateEmailVerificationToken: () => "token",
+      save: async () => {},
+    };
+    const stub = mock.method(User, "findOne", () => chain(user));
+    const mail = mock.method(globalThis, "fetch", async () => new Response("", { status: 400 }));
+
+    await assert.rejects(resendVerification(user.email), { statusCode: 502 });
+    mail.mock.restore();
+    stub.mock.restore();
+  });
+
+  it("sends no stack traces to clients", async () => {
+    const body = await (await fetch(`${baseUrl}/api/does-not-exist`)).json();
+    assert.equal(body.stack, undefined);
   });
 });

@@ -1,3 +1,8 @@
 node_modules
+# Local environment files; keep the checked-in templates.
 .env
+.env.*
+!.env.example
 .DS_Store
+# Old environment dump that was once committed
+env.txt

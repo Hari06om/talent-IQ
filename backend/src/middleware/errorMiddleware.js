@@ -1,4 +1,3 @@
-import { ENV } from "../config/env.js";
 import { logger } from "../config/logger.js";
 import { ApiError } from "../utils/ApiError.js";
 
@@ -45,6 +44,5 @@ export const errorHandler = (err, req, res, next) => {
   res.status(statusCode).json({
     success: false,
     message,
-    ...(ENV.NODE_ENV !== "production" && { stack: error.stack }),
   });
 };

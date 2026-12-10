@@ -2,12 +2,24 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import User from "../../models/User.js";
 import { ENV } from "../../config/env.js";
+import { logger } from "../../config/logger.js";
 import { ApiError } from "../../utils/ApiError.js";
 import {
   sendVerificationEmail,
   sendPasswordResetEmail,
   sendWelcomeEmail,
 } from "../../lib/emailService.js";
+
+// Resolves to false instead of throwing, so callers can tell the user
+const trySendVerification = async (user, token) => {
+  try {
+    await sendVerificationEmail(user.email, user.name, token);
+    return true;
+  } catch (error) {
+    logger.warn("Verification email delivery did not complete", { reason: error.message });
+    return false;
+  }
+};
 
 export const generateToken = (userId, tokenVersion = 0) => {
   return jwt.sign({ id: userId, v: tokenVersion }, ENV.JWT_SECRET, {
@@ -54,7 +66,7 @@ export const registerUser = async ({ name, email, password }) => {
   await user.save();
 
   // Wait for the result so the user can be told if the email did not go out
-  const emailSent = await sendVerificationEmail(user.email, user.name, verificationToken);
+  const emailSent = await trySendVerification(user, verificationToken);
 
   return {
     user: sanitizeUser(user),
@@ -91,7 +103,9 @@ export const verifyUserEmail = async (token) => {
   user.isEmailVerified = true;
   await user.save();
 
-  sendWelcomeEmail(user.email, user.name).catch(() => {});
+  sendWelcomeEmail(user.email, user.name).catch((error) => {
+    logger.warn("Welcome email delivery did not complete", { reason: error.message });
+  });
 
   const authToken = generateToken(user._id, user.tokenVersion);
 
@@ -118,7 +132,7 @@ export const resendVerification = async (email) => {
   const verificationToken = user.generateEmailVerificationToken();
   await user.save();
 
-  const emailSent = await sendVerificationEmail(user.email, user.name, verificationToken);
+  const emailSent = await trySendVerification(user, verificationToken);
   if (!emailSent) {
     throw new ApiError(502, "❌ Could not send the verification email. Please try again later.");
   }

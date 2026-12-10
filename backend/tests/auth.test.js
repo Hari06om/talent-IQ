@@ -2,8 +2,12 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
-import { generateToken, sanitizeUser } from "../src/modules/auth/auth.service.js";
-import { ENV } from "../src/config/env.js";
+import { randomBytes } from "node:crypto";
+
+process.env.JWT_SECRET ||= randomBytes(32).toString("hex");
+
+const { generateToken, sanitizeUser } = await import("../src/modules/auth/auth.service.js");
+const { ENV } = await import("../src/config/env.js");
 
 describe("Auth Service: Unit Tests", () => {
   it("should generate a valid JWT token signed with JWT_SECRET", () => {
