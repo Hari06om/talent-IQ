@@ -40,7 +40,8 @@ function RegisterPage() {
         navigate('/check-email', { 
           state: { 
             email,
-            message: result.message 
+            message: result.message,
+            emailSent: result.emailSent
           } 
         });
       } else {

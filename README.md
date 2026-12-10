@@ -70,9 +70,11 @@ cp backend/.env.example backend/.env
 |---|---|---|
 | `PORT` | Backend HTTP port | `3000` |
 | `NODE_ENV` | Environment mode (`development` or `production`) | `development` |
+| `TRUST_PROXY` | Number of reverse proxies in front of the server | `0` |
 | `DB_URL` | MongoDB Connection URI | `mongodb://localhost:27017/talent-iq` |
 | `JWT_SECRET` | Secret key used to sign JWT authentication tokens | 32+ character random string |
 | `CLIENT_URL` | Frontend client origin (for CORS and email redirect links) | `http://localhost:5173` |
+| `VERNATA_LABS_MAIL_AP` | Mail API endpoint; used instead of SMTP when set. Server-side only | *(keep private)* |
 | `EMAIL_HOST` | SMTP server host | `smtp.gmail.com` |
 | `EMAIL_PORT` | SMTP port | `587` |
 | `EMAIL_USER` | SMTP username / email address | `user@example.com` |

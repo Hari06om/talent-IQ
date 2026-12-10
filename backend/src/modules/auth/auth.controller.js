@@ -13,7 +13,9 @@ import {
 export const register = asyncHandler(async (req, res) => {
   const result = await registerUser(req.body);
   res.status(201).json({
-    message: "✅ Registration successful! Please check your email to verify your account.",
+    message: result.emailSent
+      ? "✅ Registration successful! Please check your email to verify your account."
+      : "Account created, but we could not send the verification email. Please use Resend.",
     ...result,
   });
 });
@@ -75,8 +77,9 @@ export const resetPassword = asyncHandler(async (req, res) => {
 });
 
 export const changePassword = asyncHandler(async (req, res) => {
-  await changeUserPassword(req.user._id, req.body.currentPassword, req.body.newPassword);
+  const { token } = await changeUserPassword(req.user._id, req.body.currentPassword, req.body.newPassword);
   res.status(200).json({
     message: "✅ Password changed successfully",
+    token,
   });
 });

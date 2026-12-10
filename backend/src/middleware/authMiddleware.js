@@ -27,6 +27,9 @@ export const protectRoute = asyncHandler(async (req, res, next) => {
     if (!user) {
       throw new ApiError(401, "❌ User not found");
     }
+    if ((decoded.v ?? 0) !== (user.tokenVersion ?? 0)) {
+      throw new ApiError(401, "❌ Session expired. Please log in again.");
+    }
 
     req.user = user;
     next();

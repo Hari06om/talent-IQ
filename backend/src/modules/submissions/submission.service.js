@@ -1,5 +1,6 @@
 import Submission from "../../models/Submission.js";
 import { PROBLEMS } from "../../data/problemsData.js";
+import { SUPPORTED_LANGUAGES } from "../../integrations/execution/execution.service.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { invalidateDashboardCache } from "../dashboard/dashboard.service.js";
 
@@ -15,10 +16,13 @@ export const createSubmission = async ({
     throw new ApiError(400, "❌ problemId and language are required");
   }
 
-  const problem = PROBLEMS[problemId] || {
-    title: problemId.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-    difficulty: "Medium",
-  };
+  if (!Object.hasOwn(PROBLEMS, problemId)) {
+    throw new ApiError(400, "❌ Unknown problem");
+  }
+  if (!Object.hasOwn(SUPPORTED_LANGUAGES, language)) {
+    throw new ApiError(400, "❌ Unsupported language");
+  }
+  const problem = PROBLEMS[problemId];
 
   const submission = await Submission.create({
     userId,

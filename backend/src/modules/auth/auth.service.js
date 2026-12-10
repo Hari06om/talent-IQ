@@ -9,8 +9,8 @@ import {
   sendWelcomeEmail,
 } from "../../lib/emailService.js";
 
-export const generateToken = (userId) => {
-  return jwt.sign({ id: userId }, ENV.JWT_SECRET, {
+export const generateToken = (userId, tokenVersion = 0) => {
+  return jwt.sign({ id: userId, v: tokenVersion }, ENV.JWT_SECRET, {
     expiresIn: "7d",
   });
 };
@@ -53,12 +53,13 @@ export const registerUser = async ({ name, email, password }) => {
   const verificationToken = user.generateEmailVerificationToken();
   await user.save();
 
-  // Non-blocking email dispatch
-  sendVerificationEmail(user.email, user.name, verificationToken).catch(() => {});
+  // Wait for the result so the user can be told if the email did not go out
+  const emailSent = await sendVerificationEmail(user.email, user.name, verificationToken);
 
   return {
     user: sanitizeUser(user),
     requiresVerification: true,
+    emailSent,
   };
 };
 
@@ -69,23 +70,30 @@ export const verifyUserEmail = async (token) => {
 
   const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
 
-  const user = await User.findOne({
-    emailVerificationToken: hashedToken,
-    emailVerificationExpires: { $gt: Date.now() },
-  }).select("+emailVerificationToken +emailVerificationExpires");
+  const user = await User.findOne({ emailVerificationToken: hashedToken }).select(
+    "+emailVerificationToken +emailVerificationExpires"
+  );
 
   if (!user) {
-    throw new ApiError(400, "❌ Invalid or expired verification token");
+    throw new ApiError(400, "❌ Invalid verification link");
+  }
+
+  // The token hash is kept after use so a second click can be explained.
+  // It never issues a login token again.
+  if (user.isEmailVerified) {
+    throw new ApiError(400, "❌ Email is already verified. Please log in.");
+  }
+
+  if (!user.emailVerificationExpires || user.emailVerificationExpires <= Date.now()) {
+    throw new ApiError(400, "❌ This verification link has expired");
   }
 
   user.isEmailVerified = true;
-  user.emailVerificationToken = undefined;
-  user.emailVerificationExpires = undefined;
   await user.save();
 
   sendWelcomeEmail(user.email, user.name).catch(() => {});
 
-  const authToken = generateToken(user._id);
+  const authToken = generateToken(user._id, user.tokenVersion);
 
   return {
     token: authToken,
@@ -110,7 +118,10 @@ export const resendVerification = async (email) => {
   const verificationToken = user.generateEmailVerificationToken();
   await user.save();
 
-  await sendVerificationEmail(user.email, user.name, verificationToken);
+  const emailSent = await sendVerificationEmail(user.email, user.name, verificationToken);
+  if (!emailSent) {
+    throw new ApiError(502, "❌ Could not send the verification email. Please try again later.");
+  }
 
   return { success: true };
 };
@@ -125,6 +136,11 @@ export const loginUser = async ({ email, password }) => {
     throw new ApiError(401, "❌ Invalid email or password");
   }
 
+  const isMatch = await user.comparePassword(password);
+  if (!isMatch) {
+    throw new ApiError(401, "❌ Invalid email or password");
+  }
+
   if (!user.isEmailVerified) {
     const error = new ApiError(403, "❌ Please verify your email before logging in");
     error.requiresVerification = true;
@@ -132,15 +148,10 @@ export const loginUser = async ({ email, password }) => {
     throw error;
   }
 
-  const isMatch = await user.comparePassword(password);
-  if (!isMatch) {
-    throw new ApiError(401, "❌ Invalid email or password");
-  }
-
   // Atomic update for lastLogin to avoid full document validation/save overhead
   await User.updateOne({ _id: user._id }, { $set: { lastLogin: new Date() } });
 
-  const token = generateToken(user._id);
+  const token = generateToken(user._id, user.tokenVersion);
 
   return {
     token,
@@ -199,7 +210,7 @@ export const resetUserPassword = async (token, newPassword) => {
   user.passwordResetExpires = undefined;
   await user.save();
 
-  const authToken = generateToken(user._id);
+  const authToken = generateToken(user._id, user.tokenVersion);
 
   return {
     token: authToken,
@@ -229,5 +240,6 @@ export const changeUserPassword = async (userId, currentPassword, newPassword) =
   user.password = newPassword;
   await user.save();
 
-  return { success: true };
+  // The old token is now invalid, so give this device a new one
+  return { success: true, token: generateToken(user._id, user.tokenVersion) };
 };

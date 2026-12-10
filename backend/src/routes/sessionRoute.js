@@ -1,4 +1,5 @@
 import express from "express";
+import { validateBody } from "../middleware/validateRequest.js";
 import { protectRoute } from "../middleware/authMiddleware.js";
 import {
   createSession,
@@ -11,7 +12,12 @@ import {
 
 const router = express.Router();
 
-router.post("/", protectRoute, createSession);
+const validateSession = validateBody({
+  problem: { required: true, type: "string", maxLength: 200 },
+  difficulty: { required: true, type: "string", enum: ["easy", "medium", "hard"] },
+});
+
+router.post("/", protectRoute, validateSession, createSession);
 router.get("/active", protectRoute, getActiveSessions);
 router.get("/my-recent", protectRoute, getMyRecentSessions);
 

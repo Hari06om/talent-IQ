@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router';
 import { SparklesIcon, LockIcon } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token = searchParams.get('token');
+  const { resetPassword } = useAuth();
 
   const [formData, setFormData] = useState({ password: '', confirmPassword: '' });
   const [showPassword, setShowPassword] = useState(false);
@@ -28,26 +30,13 @@ function ResetPasswordPage() {
 
     setLoading(true);
 
-    try {
-      const response = await fetch(`http://localhost:3000/api/auth/reset-password/${token}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: formData.password })
-      });
+    const result = await resetPassword(token, formData.password);
+    setLoading(false);
 
-      const data = await response.json();
-
-      if (response.ok) {
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        navigate('/dashboard');
-      } else {
-        setError(data.message);
-      }
-    } catch (err) {
-      setError('Password reset failed. Please try again.');
-    } finally {
-      setLoading(false);
+    if (result.success) {
+      navigate('/dashboard');
+    } else {
+      setError(result.error);
     }
   };
 

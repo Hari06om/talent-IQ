@@ -3,15 +3,7 @@ import React, { useState } from 'react';
 import {
     Trophy,Zap,Gift,BookOpen,Share2, Edit3, Sparkles, ChevronRight, CheckCircle2, Code2, Star,
 } from 'lucide-react';
-
-// --- Mock auth hook for standalone use ---
-const useAuth = () => ({
-    user: {
-        name: 'Hari Om Verma',
-        email: 'hariohmverma96@gmail.com',
-        _id: 'usr_4f2a9b1c3d8e',
-    },
-});
+import { useAuth } from '../context/AuthContext';
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 function ProfileCard() {

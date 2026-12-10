@@ -11,6 +11,7 @@ function VerifyEmailPage() {
   const [status, setStatus] = useState(token ? 'verifying' : 'error'); // verifying | success | error
   const [message, setMessage] = useState(token ? '' : 'Invalid verification link. The token is missing.');
   const attemptedToken = useRef(undefined);
+  const alreadyVerified = /already verified/i.test(message);
 
   useEffect(() => {
     if (attemptedToken.current === token) return;
@@ -35,11 +36,11 @@ function VerifyEmailPage() {
       } else {
         setStatus('error');
         const reason = result.error || 'Verification failed.';
-        setMessage(/already verified|already used/i.test(reason)
-          ? 'This verification link has already been used. You can log in to your verified account.'
+        setMessage(/already verified/i.test(reason)
+          ? 'Your email is already verified. You can log in to your account.'
           : /expired/i.test(reason) && !/invalid/i.test(reason)
-            ? 'This verification link has expired. Request a new verification email and try again.'
-            : 'This verification link is invalid, expired, or may already have been used. Request a new verification email and try again.');
+            ? 'This verification link has expired. Log in to request a new one.'
+            : 'This verification link is invalid. Log in to request a new one.');
       }
     };
 
@@ -117,16 +118,18 @@ function VerifyEmailPage() {
                   </div>
                 </div>
                 <h2 className="text-3xl font-bold text-base-content mb-2">
-                  Verification Failed
+                  {alreadyVerified ? 'Already Verified' : 'Verification Failed'}
                 </h2>
                 <p className="text-base-content/80 mb-4">
                   {message}
                 </p>
-                <div className="alert alert-error mb-4">
-                  <span className="text-sm">
-                    The verification link may have expired or is invalid.
-                  </span>
-                </div>
+                {!alreadyVerified && (
+                  <div className="alert alert-error mb-4">
+                    <span className="text-sm">
+                      We could not verify your email with this link.
+                    </span>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <Link to="/login" className="btn btn-primary w-full">
                     Go to Login

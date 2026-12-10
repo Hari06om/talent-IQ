@@ -51,6 +51,11 @@ const userSchema = new mongoose.Schema(
       type: Date,
       select: false,
     },
+    // Raised on every password change; older login tokens stop working
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
     lastLogin: {
       type: Date,
     },
@@ -65,6 +70,7 @@ userSchema.index({ passwordResetToken: 1, passwordResetExpires: 1 });
 /* ✅ Hash password before saving */
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
+  if (!this.isNew) this.tokenVersion = (this.tokenVersion || 0) + 1;
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
 });

@@ -50,6 +50,7 @@ export const AuthProvider = ({ children }) => {
         success: true,
         message: data.message,
         requiresVerification: data.requiresVerification,
+        emailSent: data.emailSent,
         user: data.user
       };
     } catch (error) {
@@ -174,6 +175,10 @@ export const AuthProvider = ({ children }) => {
       const { data } = await axiosInstance.post('/auth/change-password', {
         currentPassword, newPassword
       });
+      if (data.token) {
+        localStorage.setItem('token', data.token);
+        setToken(data.token);
+      }
       return { success: true, message: data.message };
     } catch (error) {
       return {

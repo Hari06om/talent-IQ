@@ -6,8 +6,9 @@ import { MailIcon, ArrowRightIcon, SparklesIcon } from 'lucide-react';
 function CheckEmailPage() {
   const location = useLocation();
   const email = location.state?.email || '';
+  const sendFailed = location.state?.emailSent === false;
   const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(sendFailed ? location.state.message : '');
   const [loading, setLoading] = useState(false);
   
   const { resendVerification } = useAuth();
@@ -71,7 +72,7 @@ function CheckEmailPage() {
             {/* Description */}
             <div className="space-y-3 mb-6">
               <p className="text-base-content/80">
-                We've sent a verification link to:
+                {sendFailed ? 'Your account was created for:' : "We've sent a verification link to:"}
               </p>
               <p className="font-semibold text-lg text-primary break-all">
                 {email || 'your email address'}

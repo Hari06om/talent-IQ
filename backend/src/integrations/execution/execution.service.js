@@ -5,7 +5,7 @@ import { ApiError } from "../../utils/ApiError.js";
 const PAIZA_API = "https://api.paiza.io/runners";
 const PAIZA_API_KEY = "guest";
 
-const SUPPORTED_LANGUAGES = {
+export const SUPPORTED_LANGUAGES = {
   javascript: { piston: "javascript", paiza: "javascript", version: "18.15.0" },
   python: { piston: "python", paiza: "python3", version: "3.10.0" },
   java: { piston: "java", paiza: "java", version: "15.0.2" },
@@ -171,7 +171,7 @@ export const runUserCode = async (language, code, stdin = "") => {
   }
 
   const normalizedLang = language.toLowerCase().trim();
-  if (!SUPPORTED_LANGUAGES[normalizedLang]) {
+  if (!Object.hasOwn(SUPPORTED_LANGUAGES, normalizedLang)) {
     throw new ApiError(
       400,
       `Unsupported language '${language}'. Supported languages: ${Object.keys(SUPPORTED_LANGUAGES).join(", ")}`

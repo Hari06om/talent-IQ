@@ -42,8 +42,9 @@ export const createSession = asyncHandler(async (req, res) => {
 
 export const getActiveSessions = asyncHandler(async (req, res) => {
   const sessions = await Session.find({ status: "active" })
-    .populate("host", "name profileImage email")
-    .populate("participant", "name profileImage email")
+    .select("-callId")
+    .populate("host", "name profileImage")
+    .populate("participant", "name profileImage")
     .sort({ createdAt: -1 })
     .limit(20)
     .lean();
@@ -69,13 +70,18 @@ export const getSessionById = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
   const session = await Session.findById(id)
-    .populate("host", "name email profileImage")
-    .populate("participant", "name email profileImage")
+    .populate("host", "name profileImage")
+    .populate("participant", "name profileImage")
     .lean();
 
   if (!session) {
     throw new ApiError(404, "Session not found");
   }
+
+  // Only the two people in the session need the call ID
+  const userId = req.user._id.toString();
+  const isMember = [session.host, session.participant].some((p) => p?._id.toString() === userId);
+  if (!isMember) delete session.callId;
 
   res.status(200).json({ session });
 });
@@ -108,8 +114,8 @@ export const joinSession = asyncHandler(async (req, res) => {
     { $set: { participant: userId } },
     { new: true }
   )
-    .populate("host", "name email profileImage")
-    .populate("participant", "name email profileImage");
+    .populate("host", "name profileImage")
+    .populate("participant", "name profileImage");
 
   if (!updatedSession) {
     throw new ApiError(409, "Session is full or unavailable");

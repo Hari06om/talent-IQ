@@ -98,16 +98,13 @@ describe("API HTTP Integration Tests", () => {
     assert.match(json.message, /required/);
   });
 
-  it("POST /api/execute with unsupported language should return 400", async () => {
+  it("POST /api/execute without a login should return 401", async () => {
     const res = await fetch(`${baseUrl}/api/execute`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ language: "ruby", code: "puts 'hello'" }),
+      body: JSON.stringify({ language: "javascript", code: "1" }),
     });
-    assert.equal(res.status, 400);
-    const json = await res.json();
-    assert.equal(json.success, false);
-    assert.match(json.message, /Unsupported language/);
+    assert.equal(res.status, 401);
   });
 
   it("GET /non-existent-route should return 404 via centralized error handler", async () => {

@@ -33,10 +33,13 @@ export const errorHandler = (err, req, res, next) => {
   const statusCode = error.statusCode || 500;
   const message = error.message || "Internal Server Error";
 
+  // Keep one-time account tokens out of the logs
+  const url = req.originalUrl.replace(/(verify-email|reset-password)\/[^/?]+/, "$1/[REDACTED]");
+
   if (statusCode >= 500) {
-    logger.error(`[${req.method} ${req.originalUrl}] Server Error`, error);
+    logger.error(`[${req.method} ${url}] Server Error`, error);
   } else {
-    logger.debug(`[${req.method} ${req.originalUrl}] Client Error (${statusCode})`, { message });
+    logger.debug(`[${req.method} ${url}] Client Error (${statusCode})`, { message });
   }
 
   res.status(statusCode).json({

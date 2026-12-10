@@ -9,7 +9,7 @@ export const getAllProblems = () => {
 };
 
 export const getProblemById = (id) => {
-  const problem = PROBLEMS[id];
+  const problem = Object.hasOwn(PROBLEMS, id) ? PROBLEMS[id] : null;
   if (!problem) {
     throw new ApiError(404, `Problem '${id}' not found`);
   }
