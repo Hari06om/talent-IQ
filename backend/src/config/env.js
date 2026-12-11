@@ -58,7 +58,7 @@ export const ENV = {
 
   // Code Execution Engine
   PISTON_URL: process.env.PISTON_URL || "",
-  EXECUTION_TIMEOUT_MS: parseInt(process.env.EXECUTION_TIMEOUT_MS, 10) || 8000,
+  EXECUTION_TIMEOUT_MS: parseInt(process.env.EXECUTION_TIMEOUT_MS, 10) || 20000,
   MAX_CODE_LENGTH: parseInt(process.env.MAX_CODE_LENGTH, 10) || 50000,
   
   // App Branding & Defaults

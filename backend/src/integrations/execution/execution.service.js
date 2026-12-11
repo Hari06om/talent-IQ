@@ -4,6 +4,8 @@ import { ApiError } from "../../utils/ApiError.js";
 
 const PAIZA_API = "https://api.paiza.io/runners";
 const PAIZA_API_KEY = "guest";
+const POLL_INTERVAL_MS = 400;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const SUPPORTED_LANGUAGES = {
   javascript: { piston: "javascript", paiza: "javascript", version: "18.15.0" },
@@ -58,6 +60,32 @@ async function executeViaPiston(language, code, stdin = "") {
 }
 
 /**
+ * Paiza compiles Java as Main.java and runs class Main. Users write classes with
+ * any name (e.g. Solution), so add a small Main that calls their main method, and
+ * drop "public" from top-level classes (a public class must match the file name).
+ */
+export function prepareJavaSource(code) {
+  if (/\bclass\s+Main\b/.test(code)) return code;
+
+  const mainIndex = code.search(/\bstatic\s+void\s+main\s*\(/);
+  if (mainIndex === -1) return code; // no main method: let the compiler report it
+
+  const classNames = [...code.slice(0, mainIndex).matchAll(/\bclass\s+([A-Za-z_$][\w$]*)/g)];
+  if (classNames.length === 0) return code;
+  const entryClass = classNames[classNames.length - 1][1];
+
+  const withoutPublic = code.replace(/^public\s+((?:final\s+|abstract\s+)*class\s)/gm, "$1");
+  return `${withoutPublic}
+
+class Main {
+    public static void main(String[] args) throws Exception {
+        ${entryClass}.main(args);
+    }
+}
+`;
+}
+
+/**
  * Execute code via Paiza.io API with longpoll=true for low latency
  */
 async function executeViaPaiza(language, code, stdin = "") {
@@ -68,15 +96,18 @@ async function executeViaPaiza(language, code, stdin = "") {
   try {
     // 1. Create runner with longpoll=true
     const createParams = new URLSearchParams({
-      source_code: code,
+      source_code: language === "java" ? prepareJavaSource(code) : code,
       language: langConfig.paiza,
       input: stdin || "",
       longpoll: "true",
       api_key: PAIZA_API_KEY,
     });
 
-    const createRes = await fetch(`${PAIZA_API}/create?${createParams}`, {
+    // Send the code in the request body: long programs don't fit in a URL
+    const createRes = await fetch(`${PAIZA_API}/create`, {
       method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: createParams,
       signal: controller.signal,
     });
 
@@ -94,11 +125,13 @@ async function executeViaPaiza(language, code, stdin = "") {
       throw new Error("Paiza did not return a runner ID");
     }
 
-    // 2. Poll details with longpoll=true (typically resolves immediately or in 1 poll)
+    // 2. Poll until finished. Compiled languages (Java, C++) can take several
+    //    seconds, so keep polling until the overall timeout instead of a fixed count.
     let details = null;
-    const maxRetries = 3;
 
-    for (let attempt = 0; attempt < maxRetries; attempt++) {
+    for (let attempt = 0; !controller.signal.aborted; attempt++) {
+      if (attempt > 0) await sleep(POLL_INTERVAL_MS);
+
       const detailParams = new URLSearchParams({
         id: runnerId,
         longpoll: "true",
@@ -138,6 +171,14 @@ async function executeViaPaiza(language, code, stdin = "") {
       };
     }
 
+    if (details.result === "timeout") {
+      return {
+        success: false,
+        error: "Time Limit Exceeded: your program ran too long (possible infinite loop)",
+        output: stdout,
+      };
+    }
+
     if (details.result === "failure" || stderr) {
       return {
         success: false,
@@ -156,7 +197,11 @@ async function executeViaPaiza(language, code, stdin = "") {
   } catch (error) {
     clearTimeout(timeoutId);
     if (error.name === "AbortError") {
-      return { success: false, error: "Execution timed out (exceeded 8s)", output: "" };
+      return {
+        success: false,
+        error: `Execution timed out (exceeded ${Math.round(ENV.EXECUTION_TIMEOUT_MS / 1000)}s)`,
+        output: "",
+      };
     }
     throw error;
   }
