@@ -1,6 +1,8 @@
 import Submission from "../../models/Submission.js";
 import { PROBLEMS } from "../../data/problemsData.js";
 import { ApiError } from "../../utils/ApiError.js";
+const ALLOWED_LANGUAGES = ["javascript", "python", "java", "cpp", "c"];
+
 import { invalidateDashboardCache } from "../dashboard/dashboard.service.js";
 
 export const createSubmission = async ({
@@ -11,9 +13,18 @@ export const createSubmission = async ({
   executionTime = null,
   memory = null,
 }) => {
-  if (!problemId || !language) {
-    throw new ApiError(400, "❌ problemId and language are required");
+  if (typeof problemId !== "string" || !/^[a-z0-9-]{1,100}$/i.test(problemId)) {
+    throw new ApiError(400, "❌ A valid problemId is required");
   }
+  if (!ALLOWED_LANGUAGES.includes(language)) {
+    throw new ApiError(400, "❌ Unsupported language");
+  }
+  if (status !== undefined && status !== null && typeof status !== "string") {
+    throw new ApiError(400, "❌ Invalid status");
+  }
+  const toMetric = (value) => (Number.isFinite(value) && value >= 0 ? value : null);
+  executionTime = toMetric(executionTime);
+  memory = toMetric(memory);
 
   const problem = PROBLEMS[problemId] || {
     title: problemId.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
@@ -50,8 +61,8 @@ export const findUserSubmissions = async ({
   const skip = (parsedPage - 1) * parsedLimit;
 
   const query = { userId };
-  if (problemId) query.problemId = problemId;
-  if (status) query.status = status;
+  if (typeof problemId === "string" && problemId) query.problemId = problemId;
+  if (typeof status === "string" && status) query.status = status;
 
   // Run count and paginated query in parallel using .lean()
   const [total, submissions] = await Promise.all([

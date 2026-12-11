@@ -52,9 +52,9 @@ function OutputPanel({ output, testcases = [], isRunning }) {
               Input:
             </p>
 
-            <div className="bg-base-200 rounded-lg p-4 font-mono text-sm border border-base-300">
+            <pre className="bg-base-200 rounded-lg p-4 font-mono text-sm border border-base-300 whitespace-pre-wrap break-words">
               {currentTestcase.input}
-            </div>
+            </pre>
           </div>
         )}
 
@@ -69,12 +69,19 @@ function OutputPanel({ output, testcases = [], isRunning }) {
               Run your code to see output...
             </p>
           ) : output.success ? (
-            <div className="bg-base-200 rounded-lg p-4 font-mono text-sm border border-base-300 text-success">
+            <pre className="bg-base-200 rounded-lg p-4 font-mono text-sm border border-base-300 text-success whitespace-pre-wrap break-words">
               {output.output}
-            </div>
+            </pre>
           ) : (
-            <div className="bg-base-200 rounded-lg p-4 font-mono text-sm border border-base-300 text-error">
-              {output.error}
+            <div className="space-y-2">
+              {output.output && (
+                <pre className="bg-base-200 rounded-lg p-4 font-mono text-sm border border-base-300 whitespace-pre-wrap break-words">
+                  {output.output}
+                </pre>
+              )}
+              <pre className="bg-base-200 rounded-lg p-4 font-mono text-sm border border-base-300 text-error whitespace-pre-wrap break-words">
+                {output.error}
+              </pre>
             </div>
           )}
         </div>

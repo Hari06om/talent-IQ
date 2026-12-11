@@ -352,12 +352,12 @@ export default function AuthPage() {
                 <input
                   type="password"
                   name="password"
-                  placeholder={mode === "register" ? "Min. 6 characters" : "Enter your password"}
+                  placeholder={mode === "register" ? "Min. 8 characters" : "Enter your password"}
                   value={form.password}
                   onChange={handleChange}
                   className="input input-bordered w-full"
                   required
-                  minLength={6}
+                  minLength={8}
                 />
               </div>
 

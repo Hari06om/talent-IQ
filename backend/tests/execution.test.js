@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { runUserCode } from "../src/integrations/execution/execution.service.js";
+import { runUserCode, prepareJavaSource } from "../src/integrations/execution/execution.service.js";
 
 describe("Execution Service Guardrails", () => {
   it("should reject empty code with ApiError", async () => {
@@ -41,5 +41,30 @@ describe("Execution Service Guardrails", () => {
         return true;
       }
     );
+  });
+});
+
+describe("Java source preparation", () => {
+  it("adds a Main entry point that calls the user's class", () => {
+    const out = prepareJavaSource("class Solution {\n  public static void main(String[] a) {}\n}");
+    assert.match(out, /class Main \{/);
+    assert.match(out, /Solution\.main\(args\)/);
+  });
+
+  it("removes public from top-level classes so Main.java compiles", () => {
+    const out = prepareJavaSource("public class Solution {\n  public static void main(String[] a) {}\n}");
+    assert.doesNotMatch(out, /^public class Solution/m);
+  });
+
+  it("leaves code that already has a Main class unchanged", () => {
+    const code = "public class Main { public static void main(String[] a) {} }";
+    assert.equal(prepareJavaSource(code), code);
+  });
+
+  it("picks the class that declares main when there are helper classes", () => {
+    const out = prepareJavaSource(
+      "class ListNode { int val; }\nclass Solution {\n  public static void main(String[] a) {}\n}"
+    );
+    assert.match(out, /Solution\.main\(args\)/);
   });
 });

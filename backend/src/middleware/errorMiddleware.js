@@ -1,4 +1,3 @@
-import { ENV } from "../config/env.js";
 import { logger } from "../config/logger.js";
 import { ApiError } from "../utils/ApiError.js";
 
@@ -7,7 +6,7 @@ export const errorHandler = (err, req, res, next) => {
 
   // Handle Mongoose Bad ObjectId (CastError)
   if (err.name === "CastError") {
-    error = new ApiError(400, `Invalid format for resource ID: ${err.value}`);
+    error = new ApiError(400, "Invalid resource ID");
   }
 
   // Handle Mongoose Duplicate Key Error
@@ -30,8 +29,14 @@ export const errorHandler = (err, req, res, next) => {
     error = new ApiError(401, "❌ Authentication token has expired");
   }
 
+  // Malformed JSON bodies and oversized payloads are client errors
+  if (err.type === "entity.parse.failed") error = new ApiError(400, "Invalid JSON body");
+  if (err.type === "entity.too.large") error = new ApiError(413, "Request body too large");
+
   const statusCode = error.statusCode || 500;
-  const message = error.message || "Internal Server Error";
+  // Never send internal error details to the client; they go to the server log only.
+  const message =
+    statusCode >= 500 ? "Internal Server Error" : error.message || "Request failed";
 
   if (statusCode >= 500) {
     logger.error(`[${req.method} ${req.originalUrl}] Server Error`, error);
@@ -42,6 +47,5 @@ export const errorHandler = (err, req, res, next) => {
   res.status(statusCode).json({
     success: false,
     message,
-    ...(ENV.NODE_ENV !== "production" && { stack: error.stack }),
   });
 };

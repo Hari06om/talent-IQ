@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { chatClient, streamClient, isStreamAvailable } from "../lib/Stream.js";
 import Session from "../models/Session.js";
 import { ApiError } from "../utils/ApiError.js";
@@ -9,11 +10,14 @@ export const createSession = asyncHandler(async (req, res) => {
   const userId = req.user._id;
   const streamUserId = userId.toString();
 
-  if (!problem || !difficulty) {
-    throw new ApiError(400, "Problem and difficulty are required");
+  if (typeof problem !== "string" || !problem.trim() || problem.length > 200) {
+    throw new ApiError(400, "Problem is required (max 200 characters)");
+  }
+  if (!["easy", "medium", "hard"].includes(difficulty)) {
+    throw new ApiError(400, "Difficulty must be easy, medium or hard");
   }
 
-  const callId = `session_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+  const callId = `session_${Date.now()}_${crypto.randomBytes(8).toString("hex")}`;
   const session = await Session.create({ problem, difficulty, host: userId, callId });
 
   // Stream integration with error resilience
@@ -42,8 +46,8 @@ export const createSession = asyncHandler(async (req, res) => {
 
 export const getActiveSessions = asyncHandler(async (req, res) => {
   const sessions = await Session.find({ status: "active" })
-    .populate("host", "name profileImage email")
-    .populate("participant", "name profileImage email")
+    .populate("host", "name profileImage")
+    .populate("participant", "name profileImage")
     .sort({ createdAt: -1 })
     .limit(20)
     .lean();
@@ -69,11 +73,19 @@ export const getSessionById = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
   const session = await Session.findById(id)
-    .populate("host", "name email profileImage")
-    .populate("participant", "name email profileImage")
+    .populate("host", "name profileImage")
+    .populate("participant", "name profileImage")
     .lean();
 
   if (!session) {
+    throw new ApiError(404, "Session not found");
+  }
+
+  // Finished sessions are private to the people who took part
+  const userId = req.user._id.toString();
+  const isMember =
+    session.host?._id?.toString() === userId || session.participant?._id?.toString() === userId;
+  if (session.status !== "active" && !isMember) {
     throw new ApiError(404, "Session not found");
   }
 
@@ -108,8 +120,8 @@ export const joinSession = asyncHandler(async (req, res) => {
     { $set: { participant: userId } },
     { new: true }
   )
-    .populate("host", "name email profileImage")
-    .populate("participant", "name email profileImage");
+    .populate("host", "name profileImage")
+    .populate("participant", "name profileImage");
 
   if (!updatedSession) {
     throw new ApiError(409, "Session is full or unavailable");

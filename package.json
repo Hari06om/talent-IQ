@@ -14,10 +14,6 @@
   "author": "",
   "license": "ISC",
   "description": "",
-  "dependencies": {
-    "mongodb": "^7.0.0",
-    "node-fetch": "^3.3.2"
-  },
   "devDependencies": {
     "concurrently": "^9.2.1"
   }

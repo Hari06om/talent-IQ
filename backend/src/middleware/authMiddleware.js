@@ -17,7 +17,7 @@ export const protectRoute = asyncHandler(async (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, ENV.JWT_SECRET);
+    const decoded = jwt.verify(token, ENV.JWT_SECRET, { algorithms: ["HS256"] });
     if (!decoded || !decoded.id) {
       throw new ApiError(401, "❌ Unauthorized - Invalid token payload");
     }
@@ -26,6 +26,11 @@ export const protectRoute = asyncHandler(async (req, res, next) => {
     const user = await User.findById(decoded.id).select("-password").lean();
     if (!user) {
       throw new ApiError(401, "❌ User not found");
+    }
+
+    // Tokens issued before the last password change are revoked
+    if (user.passwordChangedAt && decoded.iat * 1000 < new Date(user.passwordChangedAt).getTime()) {
+      throw new ApiError(401, "❌ Password was changed. Please log in again.");
     }
 
     req.user = user;

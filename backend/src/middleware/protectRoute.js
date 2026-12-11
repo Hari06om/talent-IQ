@@ -1,1 +1,0 @@
-export { protectRoute } from "./authMiddleware.js";
