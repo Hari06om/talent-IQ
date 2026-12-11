@@ -8,6 +8,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+      maxlength: 100,
     },
     email: {
       type: String,
@@ -19,7 +20,7 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: true,
-      minlength: 6,
+      minlength: 8,
       select: false, // ✅ Password won't be returned by default in queries
     },
     profileImage: {
@@ -54,6 +55,9 @@ const userSchema = new mongoose.Schema(
     lastLogin: {
       type: Date,
     },
+    passwordChangedAt: {
+      type: Date,
+    },
   },
   { timestamps: true }
 );
@@ -65,8 +69,10 @@ userSchema.index({ passwordResetToken: 1, passwordResetExpires: 1 });
 /* ✅ Hash password before saving */
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
-  const salt = await bcrypt.genSalt(10);
+  const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);
+  // Revoke existing login tokens; minus 1s so the token issued right now stays valid
+  if (!this.isNew) this.passwordChangedAt = new Date(Date.now() - 1000);
 });
 
 /* ✅ Compare passwords */

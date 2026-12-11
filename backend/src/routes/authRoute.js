@@ -17,7 +17,7 @@ const router = express.Router();
 /* ✅ PUBLIC ROUTES (Protected by rate limiting against brute-force attacks) */
 router.post("/auth/register", authLimiter, emailLimiter, register);
 router.post("/auth/login", authLimiter, login);
-router.get("/auth/verify-email/:token", verifyEmail);
+router.get("/auth/verify-email/:token", authLimiter, verifyEmail);
 router.post("/auth/resend-verification", authLimiter, emailLimiter, resendVerificationEmail);
 router.post("/auth/forgot-password", authLimiter, emailLimiter, forgotPassword);
 router.post("/auth/reset-password/:token", authLimiter, resetPassword);

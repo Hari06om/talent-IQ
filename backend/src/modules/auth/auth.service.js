@@ -12,8 +12,29 @@ import {
 
 export const generateToken = (userId) => {
   return jwt.sign({ id: userId }, ENV.JWT_SECRET, {
+    algorithm: "HS256",
     expiresIn: "7d",
   });
+};
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PASSWORD_MIN = 8;
+// bcrypt only uses the first 72 bytes of a password
+const PASSWORD_MAX_BYTES = 72;
+
+const normalizeEmail = (email) => {
+  if (typeof email !== "string") return null;
+  const value = email.toLowerCase().trim();
+  return value.length <= 254 && EMAIL_PATTERN.test(value) ? value : null;
+};
+
+const assertValidNewPassword = (password, label = "Password") => {
+  if (typeof password !== "string" || password.length < PASSWORD_MIN) {
+    throw new ApiError(400, `❌ ${label} must be at least ${PASSWORD_MIN} characters`);
+  }
+  if (Buffer.byteLength(password, "utf8") > PASSWORD_MAX_BYTES) {
+    throw new ApiError(400, `❌ ${label} must be at most ${PASSWORD_MAX_BYTES} bytes`);
+  }
 };
 
 export const sanitizeUser = (user) => {
@@ -34,11 +55,16 @@ export const registerUser = async ({ name, email, password }) => {
     throw new ApiError(400, "❌ All fields are required");
   }
 
-  if (password.length < 6) {
-    throw new ApiError(400, "❌ Password must be at least 6 characters");
+  if (typeof name !== "string" || !name.trim() || name.trim().length > 100) {
+    throw new ApiError(400, "❌ Name must be 1-100 characters");
   }
 
-  const normalizedEmail = email.toLowerCase().trim();
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail) {
+    throw new ApiError(400, "❌ Please enter a valid email address");
+  }
+
+  assertValidNewPassword(password);
   const existingUser = await User.findOne({ email: normalizedEmail }).lean();
   if (existingUser) {
     throw new ApiError(409, "❌ Email already registered");
@@ -96,17 +122,15 @@ export const verifyUserEmail = async (token) => {
 };
 
 export const resendVerification = async (email) => {
-  if (!email || typeof email !== "string") {
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail) {
     throw new ApiError(400, "❌ Email is required");
   }
 
-  const user = await User.findOne({ email: email.toLowerCase().trim() });
-  if (!user) {
-    throw new ApiError(404, "❌ User not found");
-  }
-
-  if (user.isEmailVerified) {
-    throw new ApiError(400, "❌ Email is already verified");
+  // Same response whether or not the account exists, so nobody can probe emails
+  const user = await User.findOne({ email: normalizedEmail });
+  if (!user || user.isEmailVerified) {
+    return { success: true };
   }
 
   const verificationToken = user.generateEmailVerificationToken();
@@ -118,12 +142,19 @@ export const resendVerification = async (email) => {
 };
 
 export const loginUser = async ({ email, password }) => {
-  if (!email || !password) {
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail || typeof password !== "string" || !password) {
     throw new ApiError(400, "❌ Email and password are required");
   }
 
-  const user = await User.findOne({ email: email.toLowerCase().trim() }).select("+password");
+  const user = await User.findOne({ email: normalizedEmail }).select("+password");
   if (!user) {
+    throw new ApiError(401, "❌ Invalid email or password");
+  }
+
+  // Check the password first, so "please verify" is only shown to the real owner
+  const isMatch = await user.comparePassword(password);
+  if (!isMatch) {
     throw new ApiError(401, "❌ Invalid email or password");
   }
 
@@ -132,11 +163,6 @@ export const loginUser = async ({ email, password }) => {
     error.requiresVerification = true;
     error.email = user.email;
     throw error;
-  }
-
-  const isMatch = await user.comparePassword(password);
-  if (!isMatch) {
-    throw new ApiError(401, "❌ Invalid email or password");
   }
 
   // Atomic update for lastLogin to avoid full document validation/save overhead
@@ -151,11 +177,12 @@ export const loginUser = async ({ email, password }) => {
 };
 
 export const requestPasswordReset = async (email) => {
-  if (!email || typeof email !== "string") {
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail) {
     throw new ApiError(400, "❌ Email is required");
   }
 
-  const user = await User.findOne({ email: email.toLowerCase().trim() });
+  const user = await User.findOne({ email: normalizedEmail });
   if (!user) {
     // Return success to avoid email enumeration
     return { success: true };
@@ -181,9 +208,7 @@ export const resetUserPassword = async (token, newPassword) => {
     throw new ApiError(400, "❌ Token and new password are required");
   }
 
-  if (newPassword.length < 6) {
-    throw new ApiError(400, "❌ Password must be at least 6 characters");
-  }
+  assertValidNewPassword(newPassword);
 
   const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
 
@@ -210,13 +235,11 @@ export const resetUserPassword = async (token, newPassword) => {
 };
 
 export const changeUserPassword = async (userId, currentPassword, newPassword) => {
-  if (!currentPassword || !newPassword) {
+  if (typeof currentPassword !== "string" || !currentPassword || !newPassword) {
     throw new ApiError(400, "❌ Current password and new password are required");
   }
 
-  if (newPassword.length < 6) {
-    throw new ApiError(400, "❌ New password must be at least 6 characters");
-  }
+  assertValidNewPassword(newPassword, "New password");
 
   const user = await User.findById(userId).select("+password");
   if (!user) {

@@ -29,6 +29,11 @@ export const ENV = {
   PORT: parseInt(process.env.PORT, 10) || 3000,
   DB_URL: process.env.DB_URL || "",
   NODE_ENV: process.env.NODE_ENV || "development",
+  TRUST_PROXY: /^\d+$/.test(process.env.TRUST_PROXY || "")
+    ? Number(process.env.TRUST_PROXY)
+    : process.env.NODE_ENV === "production"
+      ? 1
+      : 0,
   CLIENT_URL:
     process.env.CLIENT_URL ||
     process.env.APP_URL ||
@@ -132,6 +137,13 @@ export const validateEnv = () => {
 
   if (missing.length > 0) {
     throw new Error(`Missing required environment variables: ${missing.join(", ")}`);
+  }
+
+  if (ENV.JWT_SECRET.length < 32) {
+    console.warn(
+      "[WARN] JWT_SECRET is shorter than 32 characters. Generate a strong one with: " +
+        "node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\""
+    );
   }
 
   validateEmailConfig();
